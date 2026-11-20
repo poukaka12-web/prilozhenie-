@@ -1,0 +1,60 @@
+name: Собрать APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Встроить библиотеку сканера (офлайн)
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/zx && cd /tmp/zx
+          npm pack @zxing/library@0.21.3
+          tar xzf zxing-library-0.21.3.tgz
+          cp package/umd/index.min.js "$GITHUB_WORKSPACE/app/src/main/assets/www/zxing.min.js"
+
+      - name: Встроить офлайн-базу продуктов (Open Food Facts)
+        continue-on-error: true
+        env:
+          COUNTRIES: ${{ vars.COUNTRIES || 'en:latvia,en:lithuania,en:estonia' }}
+        run: |
+          curl -fL --retry 3 -o /tmp/off.csv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
+          python3 tools/build_offline_db.py /tmp/off.csv.gz app/src/main/assets/www/products.json
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Сборка
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk Porcija.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Porcija-APK
+          path: Porcija.apk
+
+      - name: Опубликовать APK в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Порция, сборка ${{ github.run_number }}
+          files: Porcija.apk
