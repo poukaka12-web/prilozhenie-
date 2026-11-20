@@ -3,7 +3,15 @@ package lv.porcija.app;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.Window;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -38,6 +46,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE = 1;
     private static final int REQ_CAMERA = 2;
     private static final int REQ_SAVE = 3;
+    private static final String BACKUP_NAME = "porcija-autobackup.json";
+    private static final String BACKUP_DIR = "Download/Porcija/";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
@@ -140,6 +150,59 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Overwrites Download/Porcija/porcija-autobackup.json. The file is kept when the app is uninstalled. */
+        @JavascriptInterface
+        public void autoBackup(String json) {
+            if (Build.VERSION.SDK_INT < 29 || json == null) return;
+            new Thread(() -> {
+                try {
+                    ContentResolver cr = getContentResolver();
+                    Uri coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    Uri target = null;
+                    try (Cursor c = cr.query(coll, new String[]{MediaStore.MediaColumns._ID},
+                            MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                            new String[]{BACKUP_NAME, BACKUP_DIR}, null)) {
+                        if (c != null && c.moveToFirst()) target = Uri.withAppendedPath(coll, String.valueOf(c.getLong(0)));
+                    }
+                    if (target == null) {
+                        ContentValues v = new ContentValues();
+                        v.put(MediaStore.MediaColumns.DISPLAY_NAME, BACKUP_NAME);
+                        v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                        v.put(MediaStore.MediaColumns.RELATIVE_PATH, BACKUP_DIR);
+                        target = cr.insert(coll, v);
+                    }
+                    if (target == null) return;
+                    try (OutputStream out = cr.openOutputStream(target, "wt")) {
+                        if (out != null) out.write(json.getBytes(StandardCharsets.UTF_8));
+                    }
+                } catch (Exception ignored) { }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public boolean isSystemDark() {
+            int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+            return mode == Configuration.UI_MODE_NIGHT_YES;
+        }
+
+        @JavascriptInterface
+        public void setBars(String color, boolean dark) {
+            runOnUiThread(() -> {
+                try {
+                    int c = Color.parseColor(color);
+                    Window w = getWindow();
+                    w.setStatusBarColor(c);
+                    w.setNavigationBarColor(c);
+                    web.setBackgroundColor(c);
+                    View d = w.getDecorView();
+                    int flags = d.getSystemUiVisibility();
+                    if (Build.VERSION.SDK_INT >= 23) flags = dark ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                    if (Build.VERSION.SDK_INT >= 26) flags = dark ? (flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : (flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    d.setSystemUiVisibility(flags);
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void saveFile(String name, String content) {
             runOnUiThread(() -> {
@@ -190,6 +253,12 @@ public class MainActivity extends Activity {
             }
             pendingPermission = null;
         }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (web != null) web.evaluateJavascript("window.porcijaSystemThemeChanged && window.porcijaSystemThemeChanged()", null);
     }
 
     @Override

@@ -10,12 +10,28 @@ android {
         applicationId = "lv.porcija.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // every GitHub build gets a higher version, so it installs as an update
+        val build = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionCode = 100 + build
+        versionName = "1.$build"
+    }
+
+    // One permanent key: new versions install OVER the old one and all data stays.
+    signingConfigs {
+        create("porcija") {
+            storeFile = file("porcija.keystore")
+            storePassword = "porcija2026"
+            keyAlias = "porcija"
+            keyPassword = "porcija2026"
+        }
     }
 
     buildTypes {
-        release { isMinifyEnabled = false }
+        getByName("debug") { signingConfig = signingConfigs.getByName("porcija") }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("porcija")
+        }
     }
 
     compileOptions {

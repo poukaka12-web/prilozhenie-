@@ -12,24 +12,32 @@
 <style>
 :root{
   --bg:#f4f6f5; --card:#fff; --ink:#14201d; --muted:#6b7a76; --line:#e3e8e6;
-  --accent:#0f766e; --accent2:#14b8a6; --warn:#dc2626;
-  --p:#2563eb; --c:#d97706; --f:#db2777; --radius:16px;
+  --accent:#0f766e; --accent2:#14b8a6; --on-accent:#fff; --warn:#dc2626; --good:#16a34a;
+  --p:#2563eb; --c:#d97706; --f:#db2777; --radius:16px; color-scheme:light;
 }
-@media (prefers-color-scheme:dark){
-  :root{--bg:#0d1412;--card:#16201d;--ink:#e6eeeb;--muted:#8fa19c;--line:#26332f;--accent:#2dd4bf;--accent2:#14b8a6}
+:root[data-theme=dark]{
+  --bg:#0b1110; --card:#151e1b; --ink:#e6eeeb; --muted:#93a59f; --line:#26332f;
+  --accent:#2dd4bf; --accent2:#14b8a6; --on-accent:#04201c; --warn:#f87171; --good:#4ade80;
+  --p:#60a5fa; --c:#fbbf24; --f:#f472b6; color-scheme:dark;
 }
+:root[data-theme=dark] .card{box-shadow:none}
+:root[data-theme=dark] .fab{box-shadow:0 6px 18px rgba(0,0,0,.5)}
+html{transition:background .2s}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 .app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 84px)}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 12px}
+.iconbtn{border:0;background:var(--card);border-radius:10px;width:34px;height:34px;font-size:16px;display:flex;align-items:center;justify-content:center}
 .logo{font-weight:800;font-size:20px;letter-spacing:-.3px;color:var(--accent)}
 .datenav{display:flex;align-items:center;gap:4px}
 .datenav button{border:0;background:var(--card);border-radius:10px;width:34px;height:34px;font-size:18px}
 .datenav .d{min-width:118px;text-align:center;font-weight:600}
 .card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .row{display:flex;align-items:center;gap:10px}
+.row>input{min-width:0;flex:1}
+.row>.btn{flex:none}
 .between{justify-content:space-between}
 .muted{color:var(--muted)}
 .small{font-size:13px}
@@ -51,7 +59,7 @@ h3{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:600;text-transfo
 .item .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .meta{font-size:12px;color:var(--muted)}
 .item .kc{font-weight:600;white-space:nowrap}
-.btn{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:#fff;font-weight:600}
+.btn{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:var(--on-accent);font-weight:600}
 .btn.ghost{background:transparent;color:var(--accent);padding:8px 0}
 .btn.soft{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
 .btn.danger{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
@@ -63,18 +71,20 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-to
 nav.tabs button{flex:1;max-width:186px;border:0;background:none;padding:10px 0 12px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.tabs button.on{color:var(--accent);font-weight:600}
 nav.tabs svg{width:22px;height:22px}
-.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(env(safe-area-inset-bottom) + 76px);width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(15,118,110,.4);z-index:6}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(env(safe-area-inset-bottom) + 76px);width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:30px;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 45%,transparent);z-index:6}
 /* sheets */
-.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:21;max-height:92vh;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-.sheet.open,.sheet-bg.open{display:flex}
-.sheet-bg.open{display:block}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;opacity:0;pointer-events:none;transition:opacity .28s ease}
+.sheet-bg.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:21;max-height:92vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);
+  transform:translateY(105%);visibility:hidden;transition:transform .34s var(--ease),visibility 0s linear .34s;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.sheet.open{transform:none;visibility:visible;transition:transform .38s var(--spring),visibility 0s}
+.sheet::before{content:"";display:block;width:40px;height:4px;border-radius:4px;background:var(--line);margin:8px auto 0}
 .sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
 .sheet .bd{overflow:auto;padding:0 16px 16px}
 .close{border:0;background:var(--card);width:32px;height:32px;border-radius:50%;font-size:18px}
 .seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 4px;font-size:13px;color:var(--muted)}
-.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
 input[type=text],input[type=number],input[type=search],input[type=date],select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:none}
 input:focus,select:focus{border-color:var(--accent)}
 label.f{display:block;margin-bottom:10px}
@@ -92,8 +102,52 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .stat div{background:var(--card);border-radius:12px;padding:8px 4px}
 .stat b{display:block;font-size:17px}
 .empty{text-align:center;color:var(--muted);padding:18px 6px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
-.toast.show{opacity:1}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translate(-50%,16px) scale(.96);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;opacity:0;transition:opacity .22s,transform .3s var(--spring);pointer-events:none;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* ---------- motion ---------- */
+:root{--ease:cubic-bezier(.3,0,.2,1);--spring:cubic-bezier(.2,1.25,.35,1)}
+.btn,.res,.iconbtn,.fab,.close,.glass,.seg button,nav.tabs button,.item,label.btn,[data-goto]{position:relative;overflow:hidden;transition:transform .14s var(--ease),background-color .25s,color .25s,box-shadow .25s}
+.btn:active,.res:active,.iconbtn:active,.close:active,.glass:active,label.btn:active,.seg button:active{transform:scale(.95)}
+.fab:active{transform:scale(.9) rotate(90deg)}
+.fab{transition:transform .3s var(--spring),box-shadow .25s}
+.item:active,[data-goto]:active{transform:scale(.985)}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:ripple .55s var(--ease) forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+.seg button,.bar>i{transition:background-color .25s,color .25s,width .6s var(--ease)}
+.enter>*{animation:cardIn .42s var(--spring) both}
+.enter>*:nth-child(2){animation-delay:.04s}.enter>*:nth-child(3){animation-delay:.08s}.enter>*:nth-child(4){animation-delay:.12s}
+.enter>*:nth-child(5){animation-delay:.16s}.enter>*:nth-child(6){animation-delay:.2s}.enter>*:nth-child(n+7){animation-delay:.24s}
+.enter.from-l>*{animation-name:slideL}.enter.from-r>*{animation-name:slideR}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-24px)}}
+@keyframes slideR{from{opacity:0;transform:translateX(24px)}}
+.enter .bar>i{animation:grow .8s var(--ease) both .15s;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}}
+.ring-arc{transition:stroke .3s;animation:ringIn .9s var(--ease) both}
+@keyframes ringIn{from{stroke-dashoffset:var(--from)}}
+nav.tabs button.on svg{animation:pop .4s var(--spring)}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.glass.pop{animation:pop .4s var(--spring)}
+.glass{transition:background-color .25s,transform .14s}
+.item.flash{animation:flash 1.4s var(--ease)}
+@keyframes flash{0%,30%{background:color-mix(in srgb,var(--accent) 18%,transparent)}100%{background:transparent}}
+.item{margin:0 -8px;padding-left:8px!important;padding-right:8px!important;border-radius:10px}
+.res{animation:cardIn .3s var(--ease) both}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:38px;height:38px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px var(--line);padding:0;transition:transform .2s var(--spring)}
+.sw.on{border-color:var(--card);box-shadow:0 0 0 3px var(--ink);transform:scale(1.08)}
+.sw:active{transform:scale(.9)}
+input[type=range]{width:100%;height:28px;-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:8px;background:linear-gradient(90deg,hsl(0 75% 50%),hsl(60 75% 50%),hsl(120 75% 45%),hsl(180 75% 45%),hsl(240 75% 55%),hsl(300 75% 50%),hsl(360 75% 50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-7px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:20px;background:var(--line);position:relative;transition:background .25s;flex:none;cursor:pointer}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .3s var(--spring)}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(18px)}
+html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 .spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;margin:16px auto}
 @keyframes s{to{transform:rotate(360deg)}}
 .chip{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--line);font-size:12px}
@@ -104,6 +158,7 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 <div class="app">
   <header class="top">
     <div class="row" style="gap:8px"><div class="logo">Порция</div>
+      <button id="themeTop" aria-label="Сменить тему" class="iconbtn">🌙</button>
       <button id="scanTop" aria-label="Сканировать штрихкод" style="border:0;background:var(--card);border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div>
     <div class="datenav" id="datenav">
       <button id="prevDay" aria-label="Предыдущий день">‹</button>
@@ -200,13 +255,52 @@ const KEY = 'porcija.v1';
 
 /* ---------- storage ---------- */
 const defaults = () => ({
-  profile:{sex:'f',age:30,height:168,weight:65,activity:1.375,goal:'maintain',rate:0.5},
+  profile:{sex:'f',age:30,height:168,weight:65,activity:1.375,goal:'maintain',rate:0.5,target:null},
+  settings:{theme:'auto',hue:172,sat:80,amoled:false,tint:true,anim:true,haptic:true},
   goals:{kcal:null,pPct:25,cPct:45,fPct:30,water:8},
   diary:{}, weights:[], recents:[], custom:[], cache:{}
 });
 let S;
-try{ S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = defaults(); }
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Не удалось сохранить данные'); } };
+function hydrate(d){ const b=defaults(); const o=Object.assign(b,d||{}); o.profile=Object.assign(defaults().profile,o.profile||{}); o.goals=Object.assign(defaults().goals,o.goals||{}); o.settings=Object.assign(defaults().settings,o.settings||{}); return o; }
+try{ S = hydrate(JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = defaults(); }
+let _bk;
+const save = () => {
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Не удалось сохранить данные'); }
+  // automatic backup file outside the app (survives uninstalling) — Android app only
+  if(window.PorcijaNative && window.PorcijaNative.autoBackup && hasData()){ clearTimeout(_bk); _bk=setTimeout(()=>{ try{ window.PorcijaNative.autoBackup(JSON.stringify(S)); }catch(e){} },2500); }
+};
+function hasData(){ return S.weights.length>0 || S.custom.length>0 || Object.values(S.diary).some(d=>d.water>0||Object.values(d.meals).some(m=>m.length)); }
+
+/* ---------- theme ---------- */
+function systemDark(){
+  try{ if(window.PorcijaNative && window.PorcijaNative.isSystemDark) return !!window.PorcijaNative.isSystemDark(); }catch(e){}
+  return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+}
+const PRESETS=[['Бирюза',172,80],['Изумруд',152,65],['Синий',217,78],['Индиго',240,60],['Фиолет',268,62],['Розовый',330,72],['Коралл',8,78],['Оранж',28,90],['Янтарь',42,92],['Графит',210,12]];
+function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)); return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join(''); }
+function palette(dark){
+  const {hue:h,sat:sRaw,amoled,tint}=S.settings, s=sRaw, ts=tint?Math.min(s,30):0; // background tint strength
+  if(!dark) return {
+    '--bg':hslHex(h,ts*.5,96), '--card':'#ffffff', '--ink':hslHex(h,ts*.8,11), '--muted':hslHex(h,Math.min(ts,10),43), '--line':hslHex(h,ts*.4,89),
+    '--accent':hslHex(h,s,h>40&&h<75?30:33), '--accent2':hslHex(h,s,45), '--on-accent':'#ffffff' };
+  return {
+    '--bg': amoled?'#000000':hslHex(h,ts*.6,6), '--card': amoled?hslHex(h,ts*.5,7):hslHex(h,ts*.55,10.5), '--ink':hslHex(h,ts*.4,92), '--muted':hslHex(h,Math.min(ts,12),62), '--line':hslHex(h,ts*.5,amoled?15:18),
+    '--accent':hslHex(h,Math.min(s,85),s<20?70:60), '--accent2':hslHex(h,s,45), '--on-accent':hslHex(h,Math.min(s,60),9) };
+}
+function applyTheme(){
+  const t=S.settings.theme, dark = t==='dark' || (t==='auto' && systemDark());
+  const root=document.documentElement;
+  root.dataset.theme = dark?'dark':'light';
+  const pal=palette(dark); for(const k in pal) root.style.setProperty(k,pal[k]);
+  root.classList.toggle('noanim', S.settings.anim===false);
+  const bar = pal['--bg'];
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
+  try{ window.PorcijaNative && window.PorcijaNative.setBars && window.PorcijaNative.setBars(bar, dark); }catch(e){}
+  const tb=document.getElementById('themeTop'); if(tb) tb.textContent = dark?'☀️':'🌙';
+}
+applyTheme();
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(S.settings.theme==='auto') applyTheme(); }); }catch(e){}
+window.porcijaSystemThemeChanged = () => { if(S.settings.theme==='auto') applyTheme(); };
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -218,6 +312,14 @@ const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let cur = new Date(); cur.setHours(12,0,0,0);
 let tab = 'diary', activeMeal = 'breakfast';
 
+function haptic(ms=12){ if(S.settings.haptic===false) return; try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} }
+document.addEventListener('pointerdown',e=>{
+  if(S.settings.anim===false) return;
+  const el=e.target.closest('.btn,.res,.iconbtn,.fab,.close,.seg button,nav.tabs button,.item,label.btn,[data-goto]'); if(!el) return;
+  const r=el.getBoundingClientRect(), d=Math.max(r.width,r.height)*2.2, sp=document.createElement('span');
+  sp.className='ripple'; sp.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  el.appendChild(sp); setTimeout(()=>sp.remove(),600);
+},{passive:true});
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
 
 function day(k=keyOf(cur)){
@@ -269,25 +371,35 @@ function renderHeader(){
   $('#fab').style.display = tab==='diary'?'block':'none';
 }
 
+let _ringPrev=0;
 function ring(val, goal){
   const R=52, C=2*Math.PI*R, frac=Math.min(1,val/goal||0), over=val>goal;
+  const from=C*(1-_ringPrev), to=C*(1-frac); _ringPrev=frac;
   return `<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/>
-  <circle cx="60" cy="60" r="${R}" fill="none" stroke="${over?'var(--warn)':'var(--accent)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*frac} ${C}"/></svg>`;
+  <circle class="ring-arc" cx="60" cy="60" r="${R}" fill="none" stroke="${over?'var(--warn)':'var(--accent)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${to}" style="--from:${from}"/></svg>`;
 }
 function macroBar(lbl,val,goal,color){
   return `<div class="macro"><div class="lbl"><span>${lbl}</span><span class="muted">${r0(val)} / ${r0(goal)} г</span></div>
   <div class="bar"><i style="width:${Math.min(100,val/goal*100||0)}%;background:${color}"></i></div></div>`;
 }
 
+let _flashId=null;
 function renderDiary(){
+  setTimeout(()=>{_flashId=null;},50);
   const k=keyOf(cur), d=day(k), t=totals(k), g=goals();
   const left=g.kcal-t.kcal;
-  let h=`<button class="btn block" id="scanBig" style="margin-bottom:12px;padding:14px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">
+  let h='';
+  if(window.PorcijaNative && !hasData() && !S.settings.restoreDismissed){
+    h+=`<div class="card" style="border:2px solid var(--accent)"><h2>Переустановили приложение?</h2>
+      <p class="small muted" style="margin:6px 0 10px">Данные можно вернуть из автокопии: <b>Загрузки → Porcija → porcija-autobackup.json</b></p>
+      <div class="grid2"><label class="btn" style="text-align:center">Восстановить<input type="file" accept="application/json,.json,*/*" class="importAny" hidden></label><button class="btn soft" id="dismissRestore">Начать заново</button></div></div>`;
+  }
+  h+=`<button class="btn block" id="scanBig" style="margin-bottom:12px;padding:14px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Сканировать штрихкод</button>
   <div class="card">
     <div class="eq small muted"><div><b style="color:var(--ink)">${r0(g.kcal)}</b>цель</div><div><b style="color:var(--ink)">− ${r0(t.kcal)}</b>съедено</div><div><b style="color:${left<0?'var(--warn)':'var(--accent)'}">${r0(left)}</b>${left<0?'перебор':'осталось'}</div></div>
     <div class="summary">
-      <div class="ring">${ring(t.kcal,g.kcal)}<div class="center"><div class="big">${r0(Math.abs(left))}</div><div class="small muted">${left<0?'сверх нормы':'ккал осталось'}</div></div></div>
+      <div class="ring">${ring(t.kcal,g.kcal)}<div class="center"><div class="big" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</div><div class="small muted">${left<0?'сверх нормы':'ккал осталось'}</div></div></div>
       <div>${macroBar('Белки',t.p,g.p,'var(--p)')}${macroBar('Углеводы',t.c,g.c,'var(--c)')}${macroBar('Жиры',t.f,g.f,'var(--f)')}</div>
     </div></div>`;
   for(const [m,lbl] of MEALS){
@@ -295,9 +407,17 @@ function renderDiary(){
     h+=`<div class="card meal"><div class="row between" style="margin-bottom:4px"><h2>${lbl}</h2><span class="muted">${r0(kc)} ккал</span></div>`;
     for(const e of items){
       const n=entryNut(e);
-      h+=`<div class="item" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${esc(e.brand?e.brand+' · ':'')}${r0(e.grams)} г · Б ${r1(n.p)} · У ${r1(n.c)} · Ж ${r1(n.f)}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
+      h+=`<div class="item${e.id===_flashId?' flash':''}" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${esc(e.brand?e.brand+' · ':'')}${r0(e.grams)} г · Б ${r1(n.p)} · У ${r1(n.c)} · Ж ${r1(n.f)}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
     }
     h+=`<button class="btn ghost" data-add="${m}">+ Добавить продукт</button></div>`;
+  }
+  const ws=wStats();
+  if(ws.all.length){
+    h+=`<div class="card" data-goto="progress" role="button" style="cursor:pointer"><div class="row between"><h2>Вес</h2><span class="muted small">подробнее ›</span></div>
+      <div class="row between" style="margin-top:6px"><b style="font-size:18px">${fmt1(ws.cur)} кг</b><span class="small" style="color:${ws.cur<ws.startKg===(!ws.target||ws.target<ws.startKg)?'var(--good)':'var(--muted)'}">${sgn(ws.cur-ws.startKg)} кг с начала</span></div>
+      ${ws.target?`<div class="bar" style="margin-top:8px"><i style="width:${ws.pct}%;background:var(--accent)"></i></div><div class="small muted" style="margin-top:4px">${r0(ws.pct)}% до цели ${fmt1(ws.target)} кг</div>`:''}</div>`;
+  } else {
+    h+=`<div class="card" data-goto="progress" role="button" style="cursor:pointer"><div class="row between"><h2>Вес</h2><span class="btn soft small" style="padding:6px 10px">+ Записать</span></div><div class="small muted" style="margin-top:4px">Отслеживайте прогресс похудения</div></div>`;
   }
   h+=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2>Вода</h2><span class="muted">${d.water} / ${g.water} стак. (по 250 мл)</span></div><div class="water">`;
   for(let i=0;i<Math.max(g.water,d.water+1);i++) h+=`<button class="glass ${i<d.water?'full':''}" data-water="${i}" aria-label="Стакан ${i+1}"></button>`;
@@ -317,23 +437,106 @@ function renderProgress(){
   bars+=`<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="5 5"/><text x="${W-4}" y="${gy-5}" text-anchor="end" font-size="12" fill="var(--muted)">цель ${g.kcal}</text></svg>`;
   const avg=days.reduce((s,x)=>s+x.kc,0)/7;
 
-  // weight chart
-  const ws=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
-  let wchart='<div class="empty">Добавьте первое взвешивание</div>';
-  if(ws.length>=1){
-    const vals=ws.map(w=>w.kg), mn=Math.min(...vals)-1, mx=Math.max(...vals)+1;
-    const pts=ws.map((w,i)=>[ws.length===1?W/2:20+i*(W-40)/(ws.length-1), 10+(mx-w.kg)/(mx-mn)*(H-20)]);
-    wchart=`<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--accent)"/>`).join('')}
-      <text x="4" y="16" font-size="12" fill="var(--muted)">${r1(mx)}</text><text x="4" y="${H-4}" font-size="12" fill="var(--muted)">${r1(mn)}</text></svg>`;
-  }
-  const last=ws[ws.length-1], first=ws[0];
   $('#view-progress').innerHTML=`
-   <div class="card"><div class="row between"><h2>Калории за 7 дней</h2><span class="muted small">в среднем ${r0(avg)}</span></div>${bars}</div>
-   <div class="card"><div class="row between" style="margin-bottom:8px"><h2>Вес</h2>${last?`<span class="muted small">${r1(last.kg)} кг${ws.length>1?` · ${last.kg-first.kg>0?'+':''}${r1(last.kg-first.kg)} кг`:''}</span>`:''}</div>
-     ${wchart}
-     <form id="wForm" class="row" style="margin-top:10px"><input type="date" id="wDate" value="${keyOf(new Date())}" style="flex:1"><input type="number" id="wKg" step="0.1" min="20" max="400" placeholder="кг" style="width:90px" required><button class="btn">Добавить</button></form>
-     ${ws.length?`<div style="margin-top:10px">${[...ws].reverse().slice(0,8).map(w=>`<div class="row between small" style="padding:4px 0"><span>${new Date(w.date+'T12:00').toLocaleDateString('ru-RU')}</span><span>${r1(w.kg)} кг <button class="btn ghost small" data-delw="${w.date}" style="padding:0 0 0 8px;color:var(--warn)">✕</button></span></div>`).join('')}</div>`:''}
-   </div>`;
+   ${weightCard()}
+   <div class="card"><div class="row between"><h2>Калории за 7 дней</h2><span class="muted small">в среднем ${r0(avg)}</span></div>${bars}</div>`;
+}
+
+/* ---------- weight-loss analytics ---------- */
+let wPeriod='90';
+function wStats(){
+  const all=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  const p=S.profile, target=p.target;
+  if(!all.length) return {all, target};
+  const first=all[0], last=all[all.length-1];
+  const startKg=first.kg, cur=last.kg;
+  // trend: linear regression over the last 28 days of entries
+  const t=d=>new Date(d+'T12:00').getTime()/864e5;
+  const lastT=t(last.date), recent=all.filter(w=>lastT-t(w.date)<=28);
+  let perWeek=null;
+  if(recent.length>=2 && t(recent[recent.length-1].date)-t(recent[0].date)>=3){
+    const xs=recent.map(w=>t(w.date)), ys=recent.map(w=>w.kg), n=xs.length;
+    const mx=xs.reduce((a,b)=>a+b)/n, my=ys.reduce((a,b)=>a+b)/n;
+    let num=0,den=0; for(let i=0;i<n;i++){ num+=(xs[i]-mx)*(ys[i]-my); den+=(xs[i]-mx)**2; }
+    if(den>0) perWeek=num/den*7;
+  }
+  let pct=null, left=null, eta=null;
+  if(target){
+    const total=startKg-target, done=startKg-cur;
+    pct = total!==0 ? Math.max(0,Math.min(100,done/total*100)) : 100;
+    left = cur-target;
+    if(perWeek && Math.abs(left)>0.05 && Math.sign(perWeek)===-Math.sign(left)){
+      const days=Math.abs(left/perWeek)*7;
+      if(days<3650){ eta=new Date(); eta.setDate(eta.getDate()+Math.round(days)); }
+    }
+  }
+  const h=p.height/100, bmi=h>0?cur/(h*h):null;
+  const prevWeek=[...all].reverse().find(w=>lastT-t(w.date)>=6);
+  return {all,first,last,startKg,cur,target,perWeek,pct,left,eta,bmi,weekDelta: prevWeek? cur-prevWeek.kg : null};
+}
+function bmiLabel(b){ return b<18.5?'недостаток веса':b<25?'норма':b<30?'избыточный вес':'ожирение'; }
+const sgn=n=>(n>0?'+':n<0?'−':'')+String(r1(Math.abs(n))).replace('.',',');
+const fmt1=n=>String(r1(n)).replace('.',',');
+
+function weightCard(){
+  const st=wStats(), {all,target}=st;
+  const today=keyOf(new Date());
+  const form=`<form id="wForm" class="row" style="margin-top:12px"><input type="date" id="wDate" value="${today}" max="${today}" style="flex:1"><input type="number" id="wKg" step="0.1" min="20" max="400" inputmode="decimal" placeholder="кг" style="width:92px" required><button class="btn">Записать</button></form>`;
+  const targetForm=`<form id="tForm" class="row" style="margin-top:10px"><input type="number" id="tKg" step="0.1" min="30" max="300" inputmode="decimal" placeholder="Желаемый вес, кг" ${target?`value="${target}"`:''} style="flex:1"><button class="btn soft">${target?'Изменить цель':'Задать цель'}</button></form>`;
+  if(!all.length){
+    return `<div class="card"><h2>Вес</h2><div class="empty">Запишите первое взвешивание — от него будет считаться прогресс.</div>${form}${targetForm}</div>`;
+  }
+  const losing = target ? target<st.startKg : true;
+  const good = d => losing ? d<0 : d>0;
+  // header numbers
+  let head=`<div class="row between" style="align-items:flex-end"><div><div class="small muted">Сейчас</div><div style="font-size:30px;font-weight:800;line-height:1.1">${fmt1(st.cur)} <span style="font-size:15px;font-weight:600" class="muted">кг</span></div></div>
+    <div style="text-align:right"><div class="small muted">С начала (${new Date(st.first.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})})</div>
+    <div style="font-size:20px;font-weight:700;color:${st.cur===st.startKg?'var(--muted)':good(st.cur-st.startKg)?'var(--good)':'var(--warn)'}">${sgn(st.cur-st.startKg)} кг</div></div></div>`;
+  let prog='';
+  if(target){
+    const doneKg=Math.abs(st.startKg-st.cur), reached = losing ? st.cur<=target : st.cur>=target;
+    prog=`<div style="margin-top:14px"><div class="row between small" style="margin-bottom:5px"><span>${fmt1(st.startKg)} кг</span><b>${reached?'🎉 Цель достигнута!':r0(st.pct)+'% пути'}</b><span>цель ${fmt1(target)} кг</span></div>
+      <div class="bar" style="height:14px"><i style="width:${st.pct}%;background:linear-gradient(90deg,var(--accent2),var(--accent))"></i></div>
+      ${reached?'':`<div class="small muted" style="margin-top:6px">${good(st.cur-st.startKg)?`${losing?'Сброшено':'Набрано'} ${fmt1(doneKg)} кг · `:''}осталось ${fmt1(Math.abs(st.left))} кг</div>`}</div>`;
+  }
+  const tiles=[
+    ['Темп', st.perWeek==null?'—':`${sgn(st.perWeek)}`, 'кг/нед', st.perWeek==null?'':good(st.perWeek)?'var(--good)':'var(--warn)'],
+    ['За неделю', st.weekDelta==null?'—':sgn(st.weekDelta), 'кг', st.weekDelta==null?'':good(st.weekDelta)?'var(--good)':'var(--warn)'],
+    ['ИМТ', st.bmi?fmt1(st.bmi):'—', st.bmi?bmiLabel(st.bmi):'', ''],
+    ['Прогноз', st.eta?st.eta.toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):'—', st.eta?(st.eta.getFullYear()!==new Date().getFullYear()?st.eta.getFullYear():'цель'):(target?'нужно больше данных':'задайте цель'), '']
+  ];
+  const stat=`<div class="stat">${tiles.map(([l,v,u,c])=>`<div><span class="small muted">${l}</span><b style="${c?`color:${c}`:''}">${v}</b><span class="small muted" style="font-size:11px">${u}</span></div>`).join('')}</div>`;
+  // chart
+  const days={ '30':30, '90':90, 'all':1e6 }[wPeriod];
+  const cutoff=new Date(); cutoff.setDate(cutoff.getDate()-days);
+  let pts=all.filter(w=>new Date(w.date+'T12:00')>=cutoff); if(!pts.length) pts=all.slice(-1);
+  const W=520,H=190,L=34,R=10,T=12,B=26;
+  const vals=pts.map(w=>w.kg).concat(target?[target]:[]);
+  let mn=Math.min(...vals), mx=Math.max(...vals); const padv=Math.max(0.5,(mx-mn)*0.12); mn-=padv; mx+=padv;
+  const t0=new Date(pts[0].date+'T12:00').getTime(), t1=new Date(pts[pts.length-1].date+'T12:00').getTime();
+  const X=d=>pts.length===1?(L+W-R)/2:L+(new Date(d+'T12:00').getTime()-t0)/(t1-t0||1)*(W-L-R);
+  const Y=v=>T+(mx-v)/(mx-mn)*(H-T-B);
+  const line=pts.map(w=>`${X(w.date).toFixed(1)},${Y(w.kg).toFixed(1)}`).join(' ');
+  const area=`${X(pts[0].date)},${H-B} ${line} ${X(pts[pts.length-1].date)},${H-B}`;
+  let grid=''; for(let i=0;i<=3;i++){ const v=mn+(mx-mn)*i/3, y=Y(v); grid+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L-5}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--muted)">${r1(v)}</text>`; }
+  const dl=d=>new Date(d+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+  const chart=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;margin-top:6px">
+    <defs><linearGradient id="wg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+    ${grid}
+    ${target?`<line x1="${L}" x2="${W-R}" y1="${Y(target)}" y2="${Y(target)}" stroke="var(--good)" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-R}" y="${Y(target)-6}" text-anchor="end" font-size="12" font-weight="600" fill="var(--good)">цель ${fmt1(target)}</text>`:''}
+    ${pts.length>1?`<polygon points="${area}" fill="url(#wg)"/><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+    ${pts.map((w,i)=>`<circle cx="${X(w.date)}" cy="${Y(w.kg)}" r="${i===pts.length-1?5.5:3.5}" fill="${i===pts.length-1?'var(--accent)':'var(--card)'}" stroke="var(--accent)" stroke-width="2"/>`).join('')}
+    <text x="${L}" y="${H-6}" font-size="11" fill="var(--muted)">${dl(pts[0].date)}</text>
+    ${pts.length>1?`<text x="${W-R}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">${dl(pts[pts.length-1].date)}</text>`:''}
+  </svg>`;
+  const seg=`<div class="seg" id="wPer" style="margin:12px 0 0">${[['30','Месяц'],['90','3 месяца'],['all','Всё время']].map(([v,l])=>`<button data-per="${v}" class="${wPeriod===v?'on':''}">${l}</button>`).join('')}</div>`;
+  // history
+  const rev=[...all].reverse();
+  const hist=`<details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">История взвешиваний (${all.length})</summary>
+    ${rev.slice(0,60).map((w,i)=>{ const prev=rev[i+1]; const d=prev?w.kg-prev.kg:null;
+      return `<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line)"><span>${new Date(w.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'})}</span>
+      <span><b>${fmt1(w.kg)} кг</b>${d!=null&&Math.abs(d)>=0.05?` <span style="color:${good(d)?'var(--good)':'var(--warn)'}">${sgn(d)}</span>`:''}<button class="btn ghost" data-delw="${w.date}" style="padding:0 0 0 10px;color:var(--warn)" aria-label="Удалить">✕</button></span></div>`; }).join('')}</details>`;
+  return `<div class="card"><div class="row between" style="margin-bottom:10px"><h2>Вес и прогресс</h2></div>${head}${prog}${stat}${seg}${chart}${form}${targetForm}${hist}</div>`;
 }
 
 function renderProfile(){
@@ -355,6 +558,7 @@ function renderProfile(){
       <label class="f"><span>Цель</span><select name="goal">${opt('lose',p.goal,'Похудеть')}${opt('maintain',p.goal,'Поддерживать вес')}${opt('gain',p.goal,'Набрать вес')}</select></label>
       <label class="f"><span>Темп, кг/нед</span><select name="rate">${opt(0.25,p.rate,'0,25')}${opt(0.5,p.rate,'0,5')}${opt(0.75,p.rate,'0,75')}${opt(1,p.rate,'1')}</select></label>
     </div>
+    <label class="f"><span>Желаемый вес, кг (для прогресса)</span><input type="number" name="target" value="${p.target??''}" step="0.1" min="30" max="300" inputmode="decimal"></label>
   </div>
   <div class="card"><h3>Цели на день</h3>
     <label class="f"><span>Калории (расчёт: ${auto} ккал — оставьте пустым, чтобы использовать его)</span><input type="number" name="kcal" value="${G.kcal??''}" placeholder="${auto}" min="800" max="8000"></label>
@@ -367,19 +571,44 @@ function renderProfile(){
     <button class="btn block">Сохранить</button>
   </div>
   </form>
+  <div class="card" id="appearance"><h3>Оформление</h3>
+    <div class="seg" id="themeSeg">${[['auto','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([v,l])=>`<button type="button" data-theme-set="${v}" class="${S.settings.theme===v?'on':''}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin:4px 0 8px">Цвет акцента</div>
+    <div class="swatches">${PRESETS.map(([n,h,sa])=>`<button type="button" class="sw ${S.settings.hue===h&&S.settings.sat===sa?'on':''}" data-preset="${h},${sa}" title="${n}" aria-label="${n}" style="background:${hslHex(h,sa,document.documentElement.dataset.theme==='dark'?60:38)}"></button>`).join('')}</div>
+    <label class="f" style="margin-top:12px"><span>Свой оттенок</span><input type="range" id="hueIn" min="0" max="359" value="${S.settings.hue}"></label>
+    <label class="f"><span>Насыщенность</span><input type="range" id="satIn" min="5" max="95" value="${S.settings.sat}" style="filter:saturate(${S.settings.sat/80})"></label>
+    <label class="switch"><span>Окрашивать фон в цвет акцента</span><input type="checkbox" id="tintIn" ${S.settings.tint?'checked':''}></label>
+    <label class="switch"><span>Чёрный фон в тёмной теме (AMOLED)</span><input type="checkbox" id="amoledIn" ${S.settings.amoled?'checked':''}></label>
+    <label class="switch"><span>Анимации</span><input type="checkbox" id="animIn" ${S.settings.anim!==false?'checked':''}></label>
+    <label class="switch"><span>Вибро-отклик</span><input type="checkbox" id="hapticIn" ${S.settings.haptic!==false?'checked':''}></label>
+    <button type="button" class="btn ghost" id="resetTheme">Сбросить оформление</button>
+  </div>
   <div class="card"><h3>Данные</h3>
-    <p class="small muted" style="margin-top:0">Все данные хранятся только на этом устройстве, в браузере. Делайте резервную копию, чтобы перенести их на другое устройство.</p>
+    <p class="small muted" style="margin-top:0">${window.PorcijaNative?'Данные хранятся на телефоне. Приложение само сохраняет автокопию в <b>Загрузки → Porcija</b> — она не удаляется вместе с приложением, и после переустановки из неё можно всё восстановить.':'Все данные хранятся только на этом устройстве, в браузере. Делайте резервную копию, чтобы перенести их на другое устройство.'}</p>
     <div class="grid2"><button class="btn soft" id="exportBtn">Экспорт (копия)</button><label class="btn soft" style="text-align:center">Импорт<input type="file" accept="application/json,.json" id="importIn" hidden></label></div>
     <button class="btn danger block" id="wipeBtn" style="margin-top:10px">Удалить все данные</button>
   </div>
   <p class="small muted" style="text-align:center">Порция · без рекламы и трекеров · продукты: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></p>`;
 }
 
-function render(){
+let _lastBig=null;
+function render(anim){
   renderHeader();
   ['diary','progress','profile'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==tab));
   document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   if(tab==='diary') renderDiary(); else if(tab==='progress') renderProgress(); else renderProfile();
+  const v=$('#view-'+tab);
+  v.classList.remove('enter','from-l','from-r');
+  if(anim && S.settings.anim!==false){ void v.offsetWidth; v.classList.add('enter'); if(anim==='l'||anim==='r') v.classList.add('from-'+anim); setTimeout(()=>v.classList.remove('enter','from-l','from-r'),900); }
+  countUp();
+}
+function countUp(){
+  const el=document.querySelector('#view-diary .big[data-count]'); if(!el || tab!=='diary') return;
+  const to=+el.dataset.count, from=_lastBig==null?0:_lastBig; _lastBig=to;
+  if(S.settings.anim===false || from===to) return;
+  const t0=performance.now(), dur=700;
+  const step=t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3); el.textContent=Math.round(from+(to-from)*e); if(k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 /* ---------- sheets ---------- */
@@ -542,7 +771,7 @@ function openFood(f, entry){
       d.meals[meal].push({...base,id:uid(),grams:g,unit});
       S.recents=[{...f,hasNut:true}, ...S.recents.filter(x=>x.id!==f.id)].slice(0,40);
     }
-    activeMeal=meal; save(); closeSheets(); render();
+    activeMeal=meal; save(); closeSheets(); haptic(15); _flashId = entry?entry.id:d.meals[meal][d.meals[meal].length-1].id; render();
     toast(entry?'Сохранено':'Добавлено: '+f.name);
   };
   if(entry) $('#delFood').onclick=()=>{ const d=day(); d.meals[entry.meal]=d.meals[entry.meal].filter(x=>x.id!==entry.id); save(); closeSheets(); render(); toast('Удалено'); };
@@ -641,18 +870,23 @@ $('#photoIn').onchange=async e=>{
 $('#codeForm').onsubmit=e=>{ e.preventDefault(); const c=$('#codeIn').value.trim(); if(c){ stopScan(); lookupCode(c); $('#codeIn').value=''; } };
 
 /* ---------- events ---------- */
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
-$('#prevDay').onclick=()=>{ cur.setDate(cur.getDate()-1); render(); };
-$('#nextDay').onclick=()=>{ cur.setDate(cur.getDate()+1); render(); };
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ if(tab===b.dataset.tab) return; haptic(8); tab=b.dataset.tab; render(true); window.scrollTo(0,0); });
+$('#prevDay').onclick=()=>{ cur.setDate(cur.getDate()-1); _lastBig=null; render('l'); };
+$('#nextDay').onclick=()=>{ cur.setDate(cur.getDate()+1); _lastBig=null; render('r'); };
 $('#fab').onclick=()=>openAdd();
+$('#themeTop').onclick=()=>{ const dark=document.documentElement.dataset.theme==='dark'; S.settings.theme = dark?'light':'dark'; save(); haptic(8);
+  const b=$('#themeTop'); b.animate&&S.settings.anim!==false&&b.animate([{transform:'rotate(-90deg) scale(.6)'},{transform:'none'}],{duration:400,easing:'cubic-bezier(.2,1.25,.35,1)'});
+  applyTheme(); if(tab==='profile') refreshAppearance(); };
 $('#scanTop').onclick=()=>{ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; openAdd(); };
 $('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; nativeScan(); };
 
 $('#view-diary').addEventListener('click',e=>{
+  if(e.target.id==='dismissRestore'){ S.settings.restoreDismissed=true; save(); renderDiary(); return; }
+  const go=e.target.closest('[data-goto]'); if(go){ tab=go.dataset.goto; render(true); window.scrollTo(0,0); return; }
   if(e.target.closest('#scanBig')){ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; return openAdd(); }
   const a=e.target.closest('[data-add]'); if(a) return openAdd(a.dataset.add);
   const w=e.target.closest('[data-water]');
-  if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); renderDiary(); return; }
+  if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); haptic(10); renderDiary(); countUp(); const g=document.querySelector(`[data-water="${i}"]`); g&&g.classList.add('pop'); return; }
   const it=e.target.closest('[data-edit]');
   if(it){ const [m,id]=it.dataset.edit.split('|'); const en=day().meals[m].find(x=>x.id===id); if(en) openFood({...en,id:en.fid||en.id,hasNut:true},{...en,meal:m}); }
 });
@@ -662,9 +896,17 @@ $('#view-progress').addEventListener('submit',e=>{
   const date=$('#wDate').value, kg=parseFloat($('#wKg').value); if(!date||!(kg>0)) return;
   S.weights=S.weights.filter(w=>w.date!==date); S.weights.push({date,kg});
   const latest=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
-  S.profile.weight=latest.kg; save(); renderProgress(); toast('Вес сохранён');
+  S.profile.weight=latest.kg; save(); renderProgress();
+  const st=wStats(); toast(st.target && st.left!=null && Math.abs(st.left)>0.05 ? `Записано. До цели ${fmt1(Math.abs(st.left))} кг` : 'Вес записан');
+});
+$('#view-progress').addEventListener('submit',e=>{
+  if(e.target.id!=='tForm') return; e.preventDefault();
+  const v=parseFloat($('#tKg').value); S.profile.target = v>0 ? v : null;
+  if(S.profile.target){ const cur=wStats().cur ?? S.profile.weight; S.profile.goal = S.profile.target<cur-0.2?'lose':S.profile.target>cur+0.2?'gain':'maintain'; }
+  save(); renderProgress(); toast(S.profile.target?'Цель: '+fmt1(S.profile.target)+' кг':'Цель убрана');
 });
 $('#view-progress').addEventListener('click',e=>{
+  const per=e.target.closest('[data-per]'); if(per){ wPeriod=per.dataset.per; renderProgress(); return; }
   const b=e.target.closest('[data-delw]'); if(!b) return;
   S.weights=S.weights.filter(w=>w.date!==b.dataset.delw); save(); renderProgress();
 });
@@ -673,11 +915,14 @@ $('#view-profile').addEventListener('submit',e=>{
   if(e.target.id!=='profForm') return; e.preventDefault(); const fm=e.target;
   const pP=+fm.pPct.value,cP=+fm.cPct.value,fP=+fm.fPct.value;
   if(pP+cP+fP!==100) return toast(`Сумма БЖУ должна быть 100% (сейчас ${pP+cP+fP}%)`);
-  Object.assign(S.profile,{sex:fm.sex.value,age:+fm.age.value,height:+fm.height.value,weight:+fm.weight.value,activity:+fm.activity.value,goal:fm.goal.value,rate:+fm.rate.value});
+  Object.assign(S.profile,{sex:fm.sex.value,age:+fm.age.value,height:+fm.height.value,weight:+fm.weight.value,activity:+fm.activity.value,goal:fm.goal.value,rate:+fm.rate.value,target:fm.target.value?+fm.target.value:null});
   Object.assign(S.goals,{kcal:fm.kcal.value?+fm.kcal.value:null,pPct:pP,cPct:cP,fPct:fP,water:+fm.water.value});
   save(); renderProfile(); toast('Цели обновлены: '+goals().kcal+' ккал');
 });
 $('#view-profile').addEventListener('click',e=>{
+  const th=e.target.closest('[data-theme-set]'); if(th){ S.settings.theme=th.dataset.themeSet; save(); applyTheme(); refreshAppearance(); return; }
+  const pr=e.target.closest('[data-preset]'); if(pr){ const [h,sa]=pr.dataset.preset.split(',').map(Number); S.settings.hue=h; S.settings.sat=sa; save(); applyTheme(); haptic(8); refreshAppearance(); return; }
+  if(e.target.id==='resetTheme'){ const d=defaults().settings; Object.assign(S.settings,{hue:d.hue,sat:d.sat,amoled:d.amoled,tint:d.tint}); save(); applyTheme(); refreshAppearance(); toast('Оформление сброшено'); return; }
   if(e.target.id==='exportBtn'){
     const data=JSON.stringify(S);
     if(NATIVE){ try{ window.PorcijaNative.saveFile('porcija-backup-'+keyOf(new Date())+'.json', data); }catch(err){ toast('Не удалось сохранить'); } return; }
@@ -686,19 +931,38 @@ $('#view-profile').addEventListener('click',e=>{
   }
   if(e.target.id==='wipeBtn'){
     const b=e.target;
-    if(b.dataset.sure){ S=defaults(); save(); render(); toast('Данные удалены'); }
+    if(b.dataset.sure){ const th=S.settings.theme; S=defaults(); S.settings.theme=th; S.settings.restoreDismissed=true; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} render(); toast('Данные удалены'); }
     else{ b.dataset.sure=1; b.textContent='Нажмите ещё раз для подтверждения'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='Удалить все данные'; } },3000); }
   }
 });
-$('#view-profile').addEventListener('change',async e=>{
-  if(e.target.id!=='importIn') return; const file=e.target.files[0]; if(!file) return;
-  try{ const d=JSON.parse(await file.text()); if(!d.diary) throw 0; S=Object.assign(defaults(),d); save(); render(); toast('Данные восстановлены'); }
-  catch(err){ toast('Неверный файл резервной копии'); }
+function refreshAppearance(){ // re-render only the appearance card, keep scroll position
+  const y=window.scrollY; renderProfile(); window.scrollTo(0,y);
+}
+$('#view-profile').addEventListener('input',e=>{
+  if(e.target.id==='hueIn'){ S.settings.hue=+e.target.value; if(S.settings.sat<20) S.settings.sat=75; applyTheme(); }
+  if(e.target.id==='satIn'){ S.settings.sat=+e.target.value; e.target.style.filter=`saturate(${S.settings.sat/80})`; applyTheme(); }
+});
+$('#view-profile').addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='hueIn'||id==='satIn'){ save(); refreshAppearance(); }
+  if(id==='tintIn'){ S.settings.tint=e.target.checked; save(); applyTheme(); }
+  if(id==='amoledIn'){ S.settings.amoled=e.target.checked; save(); applyTheme(); if(e.target.checked && document.documentElement.dataset.theme!=='dark') toast('Работает в тёмной теме'); }
+  if(id==='animIn'){ S.settings.anim=e.target.checked; save(); applyTheme(); }
+  if(id==='hapticIn'){ S.settings.haptic=e.target.checked; save(); if(e.target.checked) haptic(20); }
+});
+async function importFile(file){
+  if(!file) return;
+  try{ const d=JSON.parse(await file.text()); if(!d || typeof d!=='object' || !d.diary) throw 0; S=hydrate(d); save(); applyTheme(); render(); toast('Данные восстановлены ✓'); }
+  catch(err){ toast('Это не файл резервной копии Порции'); }
+}
+document.addEventListener('change',e=>{
+  if(e.target.id==='importIn' || e.target.classList.contains('importAny')){ const f=e.target.files[0]; e.target.value=''; importFile(f); }
 });
 
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopScan(); else if($('#addSheet').classList.contains('open')&&addMode==='scan') startScan(); });
 
-render();
+applyTheme();
+render(true);
 if(!NATIVE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
