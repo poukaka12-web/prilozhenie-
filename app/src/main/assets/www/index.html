@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Порция — дневник питания</title>
+<style>
+:root{
+  --bg:#f4f6f5; --card:#fff; --ink:#14201d; --muted:#6b7a76; --line:#e3e8e6;
+  --accent:#0f766e; --accent2:#14b8a6; --warn:#dc2626;
+  --p:#2563eb; --c:#d97706; --f:#db2777; --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1412;--card:#16201d;--ink:#e6eeeb;--muted:#8fa19c;--line:#26332f;--accent:#2dd4bf;--accent2:#14b8a6}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 84px)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 12px}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.3px;color:var(--accent)}
+.datenav{display:flex;align-items:center;gap:4px}
+.datenav button{border:0;background:var(--card);border-radius:10px;width:34px;height:34px;font-size:18px}
+.datenav .d{min-width:118px;text-align:center;font-weight:600}
+.card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+h2{font-size:16px;margin:0}
+h3{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.summary{display:grid;grid-template-columns:120px 1fr;gap:14px;align-items:center}
+.ring{position:relative;width:120px;height:120px}
+.ring svg{transform:rotate(-90deg)}
+.ring .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .big{font-size:24px;font-weight:800}
+.eq{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;text-align:center;margin-bottom:10px}
+.eq b{display:block;font-size:16px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:6px}
+.macro{margin-top:7px}
+.macro .lbl{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.meal .item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);gap:10px}
+.meal .item:first-of-type{border-top:0}
+.item .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .meta{font-size:12px;color:var(--muted)}
+.item .kc{font-weight:600;white-space:nowrap}
+.btn{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:#fff;font-weight:600}
+.btn.ghost{background:transparent;color:var(--accent);padding:8px 0}
+.btn.soft{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+.btn.danger{background:color-mix(in srgb,var(--warn) 12%,transparent);color:var(--warn)}
+.btn.block{width:100%}
+.water{display:flex;gap:6px;flex-wrap:wrap}
+.glass{width:30px;height:38px;border:2px solid var(--accent2);border-radius:4px 4px 8px 8px;background:transparent;padding:0;position:relative}
+.glass.full{background:var(--accent2)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs button{flex:1;max-width:186px;border:0;background:none;padding:10px 0 12px;color:var(--muted);font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button.on{color:var(--accent);font-weight:600}
+nav.tabs svg{width:22px;height:22px}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(env(safe-area-inset-bottom) + 76px);width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 6px 18px rgba(15,118,110,.4);z-index:6}
+/* sheets */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:20px 20px 0 0;z-index:21;max-height:92vh;display:none;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.open,.sheet-bg.open{display:flex}
+.sheet-bg.open{display:block}
+.sheet .hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
+.sheet .bd{overflow:auto;padding:0 16px 16px}
+.close{border:0;background:var(--card);width:32px;height:32px;border-radius:50%;font-size:18px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:8px 4px;font-size:13px;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+input[type=text],input[type=number],input[type=search],input[type=date],select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+label.f{display:block;margin-bottom:10px}
+label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.res{display:flex;gap:10px;align-items:center;padding:10px;background:var(--card);border-radius:12px;margin-bottom:8px;border:0;width:100%;text-align:left}
+.res img,.res .ph{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
+.res .t{flex:1;min-width:0}
+.res .t .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video-wrap{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.video-wrap video{width:100%;height:100%;object-fit:cover}
+.video-wrap .aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:2px solid #2dd4bf;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:12px 0}
+.stat div{background:var(--card);border-radius:12px;padding:8px 4px}
+.stat b{display:block;font-size:17px}
+.empty{text-align:center;color:var(--muted);padding:18px 6px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 150px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+.spin{width:22px;height:22px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s 0.8s linear infinite;margin:16px auto}
+@keyframes s{to{transform:rotate(360deg)}}
+.chip{display:inline-block;padding:3px 8px;border-radius:20px;background:var(--line);font-size:12px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="row" style="gap:8px"><div class="logo">Порция</div>
+      <button id="scanTop" aria-label="Сканировать штрихкод" style="border:0;background:var(--card);border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;color:var(--accent)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button></div>
+    <div class="datenav" id="datenav">
+      <button id="prevDay" aria-label="Предыдущий день">‹</button>
+      <div class="d" id="dateLbl"></div>
+      <button id="nextDay" aria-label="Следующий день">›</button>
+    </div>
+  </header>
+
+  <!-- DIARY -->
+  <section id="view-diary"></section>
+  <!-- PROGRESS -->
+  <section id="view-progress" class="hidden"></section>
+  <!-- PROFILE -->
+  <section id="view-profile" class="hidden"></section>
+</div>
+
+<button class="fab" id="fab" aria-label="Добавить продукт">+</button>
+
+<nav class="tabs">
+  <button data-tab="diary" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h12a4 4 0 0 1 4 4v12H8a4 4 0 0 1-4-4z"/><path d="M8 9h8M8 13h6"/></svg>Дневник</button>
+  <button data-tab="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg>Прогресс</button>
+  <button data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Профиль</button>
+</nav>
+
+<!-- Add-food sheet -->
+<div class="sheet-bg" id="bg"></div>
+<div class="sheet" id="addSheet">
+  <div class="hd"><h2 id="addTitle">Добавить</h2><button class="close" data-close>✕</button></div>
+  <div class="bd">
+    <select id="mealSel" style="margin-bottom:10px"></select>
+    <div class="seg" id="addSeg">
+      <button data-m="search" class="on">Поиск</button>
+      <button data-m="scan">Сканер</button>
+      <button data-m="recent">Недавние</button>
+      <button data-m="custom">Свои</button>
+    </div>
+    <div id="pane-search">
+      <form id="searchForm" class="row"><input type="search" id="q" placeholder="Название продукта или штрихкод" autocomplete="off"><button class="btn">Найти</button></form>
+      <div id="searchRes" style="margin-top:10px"></div>
+      <p class="small muted">Данные: Open Food Facts — открытая база продуктов (ODbL).</p>
+    </div>
+    <div id="pane-scan" class="hidden">
+      <button class="btn block hidden" id="nativeScanBtn" style="padding:16px;font-size:16px;margin-bottom:8px">📷 Открыть камеру</button>
+      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted></video><div class="aim"></div></div>
+      <p class="small muted" id="scanMsg">Наведите камеру на штрихкод.</p>
+      <div class="grid2">
+        <label class="btn soft" style="text-align:center">📷 Фото штрихкода<input type="file" accept="image/*" capture="environment" id="photoIn" hidden></label>
+        <form id="codeForm" class="row"><input type="text" inputmode="numeric" id="codeIn" placeholder="Ввести цифры"><button class="btn">OK</button></form>
+      </div>
+    </div>
+    <div id="pane-recent" class="hidden"></div>
+    <div id="pane-custom" class="hidden"></div>
+  </div>
+</div>
+
+<!-- Food detail sheet -->
+<div class="sheet" id="foodSheet">
+  <div class="hd"><h2 id="foodTitle">Продукт</h2><button class="close" data-close>✕</button></div>
+  <div class="bd" id="foodBody"></div>
+</div>
+
+<!-- Custom food editor -->
+<div class="sheet" id="customSheet">
+  <div class="hd"><h2>Свой продукт</h2><button class="close" data-close>✕</button></div>
+  <div class="bd">
+    <form id="customForm">
+      <label class="f"><span>Название</span><input type="text" name="name" required></label>
+      <div class="grid2">
+        <label class="f"><span>Бренд (необязательно)</span><input type="text" name="brand"></label>
+        <label class="f"><span>Штрихкод (необязательно)</span><input type="text" name="code" inputmode="numeric"></label>
+      </div>
+      <p class="small muted" style="margin:0 0 8px">Пищевая ценность на 100 г</p>
+      <div class="grid4">
+        <label class="f"><span>Ккал</span><input type="number" name="kcal" step="any" min="0" required></label>
+        <label class="f"><span>Белки</span><input type="number" name="p" step="any" min="0" value="0"></label>
+        <label class="f"><span>Углев.</span><input type="number" name="c" step="any" min="0" value="0"></label>
+        <label class="f"><span>Жиры</span><input type="number" name="f" step="any" min="0" value="0"></label>
+      </div>
+      <label class="f"><span>Размер порции, г (необязательно)</span><input type="number" name="serving" step="any" min="0"></label>
+      <button class="btn block">Сохранить</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const OFF = 'https://world.openfoodfacts.org';
+const FIELDS = 'code,product_name,product_name_ru,product_name_lv,product_name_en,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
+const MEALS = [['breakfast','Завтрак'],['lunch','Обед'],['dinner','Ужин'],['snacks','Перекусы']];
+const KEY = 'porcija.v1';
+
+/* ---------- storage ---------- */
+const defaults = () => ({
+  profile:{sex:'f',age:30,height:168,weight:65,activity:1.375,goal:'maintain',rate:0.5},
+  goals:{kcal:null,pPct:25,cPct:45,fPct:30,water:8},
+  diary:{}, weights:[], recents:[], custom:[], cache:{}
+});
+let S;
+try{ S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = defaults(); }
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Не удалось сохранить данные'); } };
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r0 = n => Math.round(n||0);
+const r1 = n => Math.round((n||0)*10)/10;
+const keyOf = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let cur = new Date(); cur.setHours(12,0,0,0);
+let tab = 'diary', activeMeal = 'breakfast';
+
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
+
+function day(k=keyOf(cur)){
+  if(!S.diary[k]) S.diary[k] = {meals:{breakfast:[],lunch:[],dinner:[],snacks:[]}, water:0};
+  return S.diary[k];
+}
+const entryNut = e => { const m=e.grams/100; return {kcal:e.per100.kcal*m,p:e.per100.p*m,c:e.per100.c*m,f:e.per100.f*m}; };
+function totals(k){
+  const d=S.diary[k]; const t={kcal:0,p:0,c:0,f:0};
+  if(!d) return t;
+  for(const [m] of MEALS) for(const e of d.meals[m]){ const n=entryNut(e); t.kcal+=n.kcal;t.p+=n.p;t.c+=n.c;t.f+=n.f; }
+  return t;
+}
+
+/* ---------- goals (Mifflin–St Jeor) ---------- */
+function calcGoal(){
+  const p=S.profile;
+  const bmr = 10*p.weight + 6.25*p.height - 5*p.age + (p.sex==='m'?5:-161);
+  const tdee = bmr*p.activity;
+  const delta = p.goal==='lose' ? -p.rate*7700/7 : p.goal==='gain' ? p.rate*7700/7 : 0;
+  return Math.max(1200, Math.round((tdee+delta)/10)*10);
+}
+function goals(){
+  const kcal = S.goals.kcal || calcGoal();
+  return {kcal, p:kcal*S.goals.pPct/100/4, c:kcal*S.goals.cPct/100/4, f:kcal*S.goals.fPct/100/9, water:S.goals.water};
+}
+
+/* ---------- product normalisation ---------- */
+function fromOFF(p){
+  const n=p.nutriments||{};
+  let kcal = n['energy-kcal_100g'];
+  if(kcal==null && n['energy_100g']!=null) kcal = n['energy_100g']/4.184;
+  if(kcal==null && n['energy-kj_100g']!=null) kcal = n['energy-kj_100g']/4.184;
+  const name = p.product_name_ru || p.product_name_lv || p.product_name || p.product_name_en || 'Без названия';
+  return {
+    id:'off:'+p.code, code:p.code||'', name, brand:(p.brands||'').split(',')[0].trim(),
+    img:p.image_front_small_url||'', serving:Number(p.serving_quantity)||null, servingLbl:p.serving_size||'',
+    per100:{kcal:Number(kcal)||0,p:Number(n.proteins_100g)||0,c:Number(n.carbohydrates_100g)||0,f:Number(n.fat_100g)||0},
+    hasNut: kcal!=null
+  };
+}
+
+/* ---------- views ---------- */
+function renderHeader(){
+  const today=keyOf(new Date()), k=keyOf(cur);
+  const y=new Date(); y.setDate(y.getDate()-1);
+  $('#dateLbl').textContent = k===today?'Сегодня': k===keyOf(y)?'Вчера': cur.toLocaleDateString('ru-RU',{day:'numeric',month:'short',weekday:'short'});
+  $('#datenav').style.visibility = tab==='diary'?'visible':'hidden';
+  $('#fab').style.display = tab==='diary'?'block':'none';
+}
+
+function ring(val, goal){
+  const R=52, C=2*Math.PI*R, frac=Math.min(1,val/goal||0), over=val>goal;
+  return `<svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--line)" stroke-width="10"/>
+  <circle cx="60" cy="60" r="${R}" fill="none" stroke="${over?'var(--warn)':'var(--accent)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C*frac} ${C}"/></svg>`;
+}
+function macroBar(lbl,val,goal,color){
+  return `<div class="macro"><div class="lbl"><span>${lbl}</span><span class="muted">${r0(val)} / ${r0(goal)} г</span></div>
+  <div class="bar"><i style="width:${Math.min(100,val/goal*100||0)}%;background:${color}"></i></div></div>`;
+}
+
+function renderDiary(){
+  const k=keyOf(cur), d=day(k), t=totals(k), g=goals();
+  const left=g.kcal-t.kcal;
+  let h=`<button class="btn block" id="scanBig" style="margin-bottom:12px;padding:14px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Сканировать штрихкод</button>
+  <div class="card">
+    <div class="eq small muted"><div><b style="color:var(--ink)">${r0(g.kcal)}</b>цель</div><div><b style="color:var(--ink)">− ${r0(t.kcal)}</b>съедено</div><div><b style="color:${left<0?'var(--warn)':'var(--accent)'}">${r0(left)}</b>${left<0?'перебор':'осталось'}</div></div>
+    <div class="summary">
+      <div class="ring">${ring(t.kcal,g.kcal)}<div class="center"><div class="big">${r0(Math.abs(left))}</div><div class="small muted">${left<0?'сверх нормы':'ккал осталось'}</div></div></div>
+      <div>${macroBar('Белки',t.p,g.p,'var(--p)')}${macroBar('Углеводы',t.c,g.c,'var(--c)')}${macroBar('Жиры',t.f,g.f,'var(--f)')}</div>
+    </div></div>`;
+  for(const [m,lbl] of MEALS){
+    const items=d.meals[m]; const kc=items.reduce((s,e)=>s+entryNut(e).kcal,0);
+    h+=`<div class="card meal"><div class="row between" style="margin-bottom:4px"><h2>${lbl}</h2><span class="muted">${r0(kc)} ккал</span></div>`;
+    for(const e of items){
+      const n=entryNut(e);
+      h+=`<div class="item" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${esc(e.brand?e.brand+' · ':'')}${r0(e.grams)} г · Б ${r1(n.p)} · У ${r1(n.c)} · Ж ${r1(n.f)}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
+    }
+    h+=`<button class="btn ghost" data-add="${m}">+ Добавить продукт</button></div>`;
+  }
+  h+=`<div class="card"><div class="row between" style="margin-bottom:8px"><h2>Вода</h2><span class="muted">${d.water} / ${g.water} стак. (по 250 мл)</span></div><div class="water">`;
+  for(let i=0;i<Math.max(g.water,d.water+1);i++) h+=`<button class="glass ${i<d.water?'full':''}" data-water="${i}" aria-label="Стакан ${i+1}"></button>`;
+  h+=`</div></div>`;
+  $('#view-diary').innerHTML=h;
+}
+
+function renderProgress(){
+  // last 7 days calories
+  const g=goals(); const days=[];
+  for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push({d, kc:totals(keyOf(d)).kcal}); }
+  const maxKc=Math.max(g.kcal*1.2,...days.map(x=>x.kc));
+  const W=520,H=170,bw=W/7;
+  let bars=`<svg viewBox="0 0 ${W} ${H+24}" width="100%">`;
+  const gy=H-g.kcal/maxKc*H;
+  days.forEach((x,i)=>{ const bh=x.kc/maxKc*H; bars+=`<rect x="${i*bw+bw*.2}" y="${H-bh}" width="${bw*.6}" height="${Math.max(0,bh)}" rx="6" fill="${x.kc>g.kcal?'var(--warn)':'var(--accent)'}" opacity=".85"/><text x="${i*bw+bw/2}" y="${H+18}" text-anchor="middle" font-size="13" fill="var(--muted)">${x.d.toLocaleDateString('ru-RU',{weekday:'short'})}</text>`; });
+  bars+=`<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="var(--muted)" stroke-dasharray="5 5"/><text x="${W-4}" y="${gy-5}" text-anchor="end" font-size="12" fill="var(--muted)">цель ${g.kcal}</text></svg>`;
+  const avg=days.reduce((s,x)=>s+x.kc,0)/7;
+
+  // weight chart
+  const ws=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
+  let wchart='<div class="empty">Добавьте первое взвешивание</div>';
+  if(ws.length>=1){
+    const vals=ws.map(w=>w.kg), mn=Math.min(...vals)-1, mx=Math.max(...vals)+1;
+    const pts=ws.map((w,i)=>[ws.length===1?W/2:20+i*(W-40)/(ws.length-1), 10+(mx-w.kg)/(mx-mn)*(H-20)]);
+    wchart=`<svg viewBox="0 0 ${W} ${H}" width="100%"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--accent)"/>`).join('')}
+      <text x="4" y="16" font-size="12" fill="var(--muted)">${r1(mx)}</text><text x="4" y="${H-4}" font-size="12" fill="var(--muted)">${r1(mn)}</text></svg>`;
+  }
+  const last=ws[ws.length-1], first=ws[0];
+  $('#view-progress').innerHTML=`
+   <div class="card"><div class="row between"><h2>Калории за 7 дней</h2><span class="muted small">в среднем ${r0(avg)}</span></div>${bars}</div>
+   <div class="card"><div class="row between" style="margin-bottom:8px"><h2>Вес</h2>${last?`<span class="muted small">${r1(last.kg)} кг${ws.length>1?` · ${last.kg-first.kg>0?'+':''}${r1(last.kg-first.kg)} кг`:''}</span>`:''}</div>
+     ${wchart}
+     <form id="wForm" class="row" style="margin-top:10px"><input type="date" id="wDate" value="${keyOf(new Date())}" style="flex:1"><input type="number" id="wKg" step="0.1" min="20" max="400" placeholder="кг" style="width:90px" required><button class="btn">Добавить</button></form>
+     ${ws.length?`<div style="margin-top:10px">${[...ws].reverse().slice(0,8).map(w=>`<div class="row between small" style="padding:4px 0"><span>${new Date(w.date+'T12:00').toLocaleDateString('ru-RU')}</span><span>${r1(w.kg)} кг <button class="btn ghost small" data-delw="${w.date}" style="padding:0 0 0 8px;color:var(--warn)">✕</button></span></div>`).join('')}</div>`:''}
+   </div>`;
+}
+
+function renderProfile(){
+  const p=S.profile, G=S.goals, auto=calcGoal();
+  const opt=(v,cur,l)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`;
+  $('#view-profile').innerHTML=`
+  <form id="profForm">
+  <div class="card"><h3>О себе</h3>
+    <div class="grid2">
+      <label class="f"><span>Пол</span><select name="sex">${opt('f',p.sex,'Женский')}${opt('m',p.sex,'Мужской')}</select></label>
+      <label class="f"><span>Возраст</span><input type="number" name="age" value="${p.age}" min="12" max="100"></label>
+      <label class="f"><span>Рост, см</span><input type="number" name="height" value="${p.height}" min="100" max="250"></label>
+      <label class="f"><span>Вес, кг</span><input type="number" name="weight" value="${p.weight}" step="0.1" min="30" max="300"></label>
+    </div>
+    <label class="f"><span>Активность</span><select name="activity">
+      ${opt(1.2,p.activity,'Сидячий образ жизни')}${opt(1.375,p.activity,'Лёгкая (1–3 тренировки/нед)')}${opt(1.55,p.activity,'Средняя (3–5 тренировок/нед)')}${opt(1.725,p.activity,'Высокая (6–7 тренировок/нед)')}${opt(1.9,p.activity,'Очень высокая / физ. работа')}
+    </select></label>
+    <div class="grid2">
+      <label class="f"><span>Цель</span><select name="goal">${opt('lose',p.goal,'Похудеть')}${opt('maintain',p.goal,'Поддерживать вес')}${opt('gain',p.goal,'Набрать вес')}</select></label>
+      <label class="f"><span>Темп, кг/нед</span><select name="rate">${opt(0.25,p.rate,'0,25')}${opt(0.5,p.rate,'0,5')}${opt(0.75,p.rate,'0,75')}${opt(1,p.rate,'1')}</select></label>
+    </div>
+  </div>
+  <div class="card"><h3>Цели на день</h3>
+    <label class="f"><span>Калории (расчёт: ${auto} ккал — оставьте пустым, чтобы использовать его)</span><input type="number" name="kcal" value="${G.kcal??''}" placeholder="${auto}" min="800" max="8000"></label>
+    <div class="grid4">
+      <label class="f"><span>Белки %</span><input type="number" name="pPct" value="${G.pPct}" min="5" max="70"></label>
+      <label class="f"><span>Углев. %</span><input type="number" name="cPct" value="${G.cPct}" min="5" max="80"></label>
+      <label class="f"><span>Жиры %</span><input type="number" name="fPct" value="${G.fPct}" min="5" max="70"></label>
+      <label class="f"><span>Вода, ст.</span><input type="number" name="water" value="${G.water}" min="1" max="20"></label>
+    </div>
+    <button class="btn block">Сохранить</button>
+  </div>
+  </form>
+  <div class="card"><h3>Данные</h3>
+    <p class="small muted" style="margin-top:0">Все данные хранятся только на этом устройстве, в браузере. Делайте резервную копию, чтобы перенести их на другое устройство.</p>
+    <div class="grid2"><button class="btn soft" id="exportBtn">Экспорт (копия)</button><label class="btn soft" style="text-align:center">Импорт<input type="file" accept="application/json,.json" id="importIn" hidden></label></div>
+    <button class="btn danger block" id="wipeBtn" style="margin-top:10px">Удалить все данные</button>
+  </div>
+  <p class="small muted" style="text-align:center">Порция · без рекламы и трекеров · продукты: <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a></p>`;
+}
+
+function render(){
+  renderHeader();
+  ['diary','progress','profile'].forEach(v=>$('#view-'+v).classList.toggle('hidden',v!==tab));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(tab==='diary') renderDiary(); else if(tab==='progress') renderProgress(); else renderProfile();
+}
+
+/* ---------- sheets ---------- */
+function openSheet(id){ $('#bg').classList.add('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $('#'+id).classList.add('open'); }
+function closeSheets(){ $('#bg').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); stopScan(); }
+$('#bg').onclick=closeSheets;
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+  const sh=b.closest('.sheet').id;
+  if(sh==='addSheet') closeSheets(); else { openSheet('addSheet'); if(addMode==='scan') startScan(); }
+});
+
+/* ---------- add flow ---------- */
+let addMode='search';
+$('#mealSel').innerHTML=MEALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+$('#mealSel').onchange=e=>activeMeal=e.target.value;
+
+function openAdd(meal){
+  activeMeal=meal||guessMeal(); $('#mealSel').value=activeMeal;
+  openSheet('addSheet'); setMode(addMode);
+}
+function guessMeal(){ const h=new Date().getHours(); return h<11?'breakfast':h<16?'lunch':h<21?'dinner':'snacks'; }
+function setMode(m){
+  addMode=m;
+  document.querySelectorAll('#addSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  ['search','scan','recent','custom'].forEach(x=>$('#pane-'+x).classList.toggle('hidden',x!==m));
+  if(m==='scan') startScan(); else stopScan();
+  if(m==='recent') renderList('#pane-recent', S.recents, 'Здесь появятся продукты, которые вы добавляли.');
+  if(m==='custom') renderCustom();
+  if(m==='search') setTimeout(()=>$('#q').focus(),50);
+}
+document.querySelectorAll('#addSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+
+function resRow(f,i){
+  return `<button class="res" data-pick="${i}">${f.img?`<img src="${esc(f.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`:'<div class="ph"></div>'}
+  <div class="t"><div class="nm">${esc(f.name)}</div><div class="small muted">${esc(f.brand||'')}${f.brand?' · ':''}${r0(f.per100.kcal)} ккал/100 г${f.hasNut===false?' · <span style="color:var(--warn)">нет данных о ккал</span>':''}</div></div></button>`;
+}
+let listCtx=[];
+function renderList(sel, arr, emptyMsg, extra=''){
+  listCtx=arr;
+  $(sel).innerHTML = extra + (arr.length? arr.map(resRow).join('') : `<div class="empty">${emptyMsg}</div>`);
+}
+function renderCustom(){
+  renderList('#pane-custom', S.custom, 'Пока нет своих продуктов.', `<button class="btn soft block" id="newCustom" style="margin-bottom:10px">+ Создать продукт</button>`);
+  $('#newCustom').onclick=()=>openCustom();
+}
+document.querySelector('#addSheet .bd').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]'); if(b) openFood(listCtx[+b.dataset.pick]);
+});
+
+/* search */
+let searchAbort;
+$('#searchForm').onsubmit=async e=>{
+  e.preventDefault();
+  const q=$('#q').value.trim(); if(!q) return;
+  if(/^\d{8,14}$/.test(q)) return lookupCode(q);
+  const out=$('#searchRes'); out.innerHTML='<div class="spin"></div>';
+  // local first
+  const ql=q.toLowerCase();
+  const local=[...S.custom, ...S.recents, ...(await offlineSearch(ql))].filter((f,i,a)=>a.findIndex(x=>x.id===f.id)===i && (f.name+' '+f.brand).toLowerCase().includes(ql.split(/\s+/)[0]));
+  try{
+    searchAbort?.abort(); searchAbort=new AbortController();
+    const url=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&fields=${FIELDS}`;
+    const r=await fetch(url,{signal:searchAbort.signal}); if(!r.ok) throw new Error(r.status);
+    const j=await r.json();
+    const remote=(j.products||[]).map(fromOFF).filter(f=>f.hasNut&&!local.some(l=>l.id===f.id));
+    renderList('#searchRes',[...local,...remote],'Ничего не найдено. Попробуйте другое название или создайте свой продукт.');
+  }catch(err){
+    if(err.name==='AbortError') return;
+    renderList('#searchRes',local,'Без интернета ничего не найдено. Создайте свой продукт во вкладке «Свои».', local.length?'<p class="small muted">Без интернета — показаны продукты из встроенной базы и ваши.</p>':'');
+  }
+};
+
+/* offline product database (bundled in the Android app) */
+const NATIVE = !!window.PorcijaNative;
+let offDB=null, offDBp=null;
+function loadOfflineDB(){
+  if(offDBp) return offDBp;
+  offDBp = fetch('products.json').then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||!j.p) return null;
+    const m=new Map();
+    for(const a of j.p){ m.set(a[0],{id:'off:'+a[0],code:a[0],name:a[1],brand:a[2]||'',img:'',serving:a[7]||null,servingLbl:'',per100:{kcal:a[3],p:a[4],c:a[5],f:a[6]},hasNut:true}); }
+    offDB=m; return m;
+  }).catch(()=>null);
+  return offDBp;
+}
+loadOfflineDB();
+async function offlineSearch(ql){
+  const db=await loadOfflineDB(); if(!db) return [];
+  const words=ql.split(/\s+/).filter(Boolean), out=[];
+  for(const f of db.values()){ const t=(f.name+' '+f.brand).toLowerCase(); if(words.every(w=>t.includes(w))){ out.push(f); if(out.length>=40) break; } }
+  return out;
+}
+window.onNativeBarcode = code => lookupCode(code);
+window.onNativeScanError = () => toast('Сканер недоступен — введите цифры штрихкода вручную');
+window.porcijaBack = () => { if($('#bg').classList.contains('open')){ closeSheets(); return true; } if(tab!=='diary'){ tab='diary'; render(); return true; } return false; };
+function nativeScan(){ try{ window.PorcijaNative.scan(); }catch(e){ toast('Сканер недоступен'); } }
+
+/* barcode lookup */
+async function lookupCode(code){
+  code=String(code).replace(/\D/g,'');
+  if(!code) return;
+  const mine=S.custom.find(f=>f.code===code);
+  if(mine) return openFood(mine);
+  if(S.cache[code]) return openFood(S.cache[code]);
+  const db=await loadOfflineDB(); if(db&&db.has(code)) return openFood(db.get(code));
+  toast('Ищу штрихкод '+code+'…');
+  try{
+    const r=await fetch(`${OFF}/api/v2/product/${code}.json?fields=${FIELDS}`);
+    const j=await r.json();
+    if(j.status===1 && j.product){
+      const f=fromOFF({...j.product, code});
+      S.cache[code]=f; trimCache(); save();
+      openFood(f);
+    }else notFound(code);
+  }catch(e){ notFound(code, true); }
+}
+function trimCache(){ const k=Object.keys(S.cache); if(k.length>300) k.slice(0,k.length-300).forEach(x=>delete S.cache[x]); }
+function notFound(code, offline){
+  stopScan();
+  openSheet('foodSheet'); $('#foodTitle').textContent='Не найдено';
+  $('#foodBody').innerHTML=`<div class="empty">${offline?`Нет интернета, а во встроенной базе штрихкода <b>${esc(code)}</b> нет.<br>Подключитесь к интернету и отсканируйте снова — или`:`Штрихкода <b>${esc(code)}</b> нет в базе.<br>`}Добавьте продукт сами: данные с упаковки сохранятся, и при следующем сканировании он найдётся сразу.</div>
+  <button class="btn block" id="nfAdd">Создать продукт с этим штрихкодом</button>
+  <p class="small muted" style="text-align:center">Можно также помочь базе: <a href="${OFF}/product/${encodeURIComponent(code)}" target="_blank" rel="noopener">добавить в Open Food Facts</a></p>`;
+  $('#nfAdd').onclick=()=>openCustom({code});
+}
+
+/* food detail */
+let editing=null; // {meal,id}
+function openFood(f, entry){
+  stopScan();
+  editing = entry || null;
+  openSheet('foodSheet'); $('#foodTitle').textContent = entry?'Изменить':'Добавить';
+  const sv=f.serving;
+  const initG = entry? entry.grams : (sv||100);
+  $('#foodBody').innerHTML=`
+   <div class="row" style="margin-bottom:10px">${f.img?`<img src="${esc(f.img)}" style="width:64px;height:64px;border-radius:10px;object-fit:cover" alt="">`:''}
+   <div style="min-width:0"><div style="font-weight:600">${esc(f.name)}</div><div class="small muted">${esc(f.brand||'')}${f.code?` · <span class="chip">${esc(f.code)}</span>`:''}</div></div></div>
+   <div class="grid2">
+     <label class="f"><span>Количество</span><input type="number" id="amt" step="any" min="0" value="${entry?r1(initG/(entry.unit==='serv'&&sv?sv:1)):(sv?1:100)}"></label>
+     <label class="f"><span>Единица</span><select id="unit"><option value="g">граммы / мл</option>${sv?`<option value="serv" ${(!entry&&sv)||(entry&&entry.unit==='serv')?'selected':''}>порция (${r0(sv)} г${f.servingLbl?' · '+esc(f.servingLbl):''})</option>`:''}</select></label>
+   </div>
+   <div class="stat" id="nutPrev"></div>
+   <label class="f"><span>Приём пищи</span><select id="mealSel2">${MEALS.map(([v,l])=>`<option value="${v}" ${v===(entry?entry.meal:activeMeal)?'selected':''}>${l}</option>`).join('')}</select></label>
+   <button class="btn block" id="saveFood">${entry?'Сохранить':'Добавить в дневник'}</button>
+   ${entry?'<button class="btn danger block" id="delFood" style="margin-top:8px">Удалить из дневника</button>':''}
+   <p class="small muted" style="text-align:center">На 100 г: ${r0(f.per100.kcal)} ккал · Б ${r1(f.per100.p)} · У ${r1(f.per100.c)} · Ж ${r1(f.per100.f)}</p>`;
+  const grams=()=>{ const a=parseFloat($('#amt').value)||0; return $('#unit').value==='serv'&&sv? a*sv : a; };
+  const upd=()=>{ const m=grams()/100; $('#nutPrev').innerHTML=`<div><b>${r0(f.per100.kcal*m)}</b><span class="small muted">ккал</span></div><div><b style="color:var(--p)">${r1(f.per100.p*m)}</b><span class="small muted">белки</span></div><div><b style="color:var(--c)">${r1(f.per100.c*m)}</b><span class="small muted">углев.</span></div><div><b style="color:var(--f)">${r1(f.per100.f*m)}</b><span class="small muted">жиры</span></div>`; };
+  $('#unit').onchange=()=>{ $('#amt').value = $('#unit').value==='serv'?1:(sv?r0(sv):100); upd(); };
+  $('#amt').oninput=upd; upd();
+  $('#saveFood').onclick=()=>{
+    const g=grams(); if(!(g>0)) return toast('Укажите количество');
+    const meal=$('#mealSel2').value, unit=$('#unit').value;
+    const base={name:f.name,brand:f.brand||'',code:f.code||'',img:f.img||'',per100:f.per100,serving:f.serving||null,servingLbl:f.servingLbl||'',fid:f.id};
+    const d=day();
+    if(entry){
+      d.meals[entry.meal]=d.meals[entry.meal].filter(x=>x.id!==entry.id);
+      d.meals[meal].push({...base,id:entry.id,grams:g,unit});
+    }else{
+      d.meals[meal].push({...base,id:uid(),grams:g,unit});
+      S.recents=[{...f,hasNut:true}, ...S.recents.filter(x=>x.id!==f.id)].slice(0,40);
+    }
+    activeMeal=meal; save(); closeSheets(); render();
+    toast(entry?'Сохранено':'Добавлено: '+f.name);
+  };
+  if(entry) $('#delFood').onclick=()=>{ const d=day(); d.meals[entry.meal]=d.meals[entry.meal].filter(x=>x.id!==entry.id); save(); closeSheets(); render(); toast('Удалено'); };
+}
+
+/* custom foods */
+function openCustom(pre={}){
+  stopScan(); openSheet('customSheet');
+  const fm=$('#customForm'); fm.reset();
+  if(pre.code) fm.code.value=pre.code;
+  setTimeout(()=>fm.name.focus(),50);
+}
+$('#customForm').onsubmit=e=>{
+  e.preventDefault(); const fm=e.target;
+  const code=fm.code.value.replace(/\D/g,'');
+  const f={id:'my:'+uid(),code,name:fm.name.value.trim(),brand:fm.brand.value.trim(),img:'',serving:parseFloat(fm.serving.value)||null,servingLbl:'',
+    per100:{kcal:+fm.kcal.value||0,p:+fm.p.value||0,c:+fm.c.value||0,f:+fm.f.value||0},hasNut:true};
+  if(code) S.custom=S.custom.filter(x=>x.code!==code);
+  S.custom.unshift(f); save(); toast('Продукт сохранён'); openFood(f);
+};
+
+/* ---------- barcode scanning ---------- */
+let stream=null, scanTimer=null, detector=null, zxReader=null, scanning=false;
+const FORMATS=['ean_13','ean_8','upc_a','upc_e','code_128'];
+async function getDetector(){
+  if(detector) return detector;
+  if('BarcodeDetector' in window){
+    try{ const sup=await BarcodeDetector.getSupportedFormats(); detector=new BarcodeDetector({formats:FORMATS.filter(f=>sup.includes(f))}); return detector; }catch(e){}
+  }
+  return null;
+}
+function loadZXing(){
+  if(window.ZXing) return Promise.resolve(window.ZXing);
+  const load=src=>new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>window.ZXing?res(window.ZXing):rej(); s.onerror=rej; document.head.appendChild(s); });
+  return load('zxing.min.js').catch(()=>load('https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'));
+}
+function onCode(code){
+  if(!scanning) return; scanning=false;
+  if(navigator.vibrate) navigator.vibrate(60);
+  $('#scanMsg').textContent='Найден штрихкод '+code; lookupCode(code);
+}
+async function startScan(){
+  if(scanning) return;
+  if(NATIVE){ $('#vwrap').classList.add('hidden'); $('#nativeScanBtn').classList.remove('hidden'); $('#scanMsg').textContent='Нажмите кнопку, чтобы открыть камеру.'; return; }
+  const msg=$('#scanMsg');
+  if(!window.isSecureContext){ msg.textContent='Камера работает только по HTTPS. Разместите приложение на https-сайте (см. инструкцию) или используйте «Фото штрихкода».'; return; }
+  if(!navigator.mediaDevices?.getUserMedia){ msg.textContent='Камера недоступна в этом браузере — используйте «Фото штрихкода» или ввод цифр.'; return; }
+  scanning=true; msg.textContent='Наведите камеру на штрихкод.';
+  const v=$('#video');
+  const det=await getDetector();
+  try{
+    if(det){
+      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
+      if(!scanning){ stopScan(); return; }
+      v.srcObject=stream; await v.play();
+      const tick=async()=>{
+        if(!scanning) return;
+        try{ const r=await det.detect(v); if(r.length) return onCode(r[0].rawValue); }catch(e){}
+        scanTimer=setTimeout(tick,180);
+      }; tick();
+    }else{
+      const ZX=await loadZXing();
+      if(!scanning) return;
+      const hints=new Map(); hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS,[ZX.BarcodeFormat.EAN_13,ZX.BarcodeFormat.EAN_8,ZX.BarcodeFormat.UPC_A,ZX.BarcodeFormat.UPC_E,ZX.BarcodeFormat.CODE_128]);
+      zxReader=new ZX.BrowserMultiFormatReader(hints);
+      await zxReader.decodeFromConstraints({video:{facingMode:'environment'}}, v, (res)=>{ if(res) onCode(res.getText()); });
+    }
+  }catch(e){
+    scanning=false;
+    msg.textContent = e && e.name==='NotAllowedError' ? 'Нет доступа к камере. Разрешите его в настройках браузера.' : 'Не удалось запустить камеру. Используйте «Фото штрихкода» или ввод цифр.';
+  }
+}
+function stopScan(){
+  scanning=false; clearTimeout(scanTimer);
+  try{ zxReader?.reset(); }catch(e){} zxReader=null;
+  if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+  const v=$('#video'); if(v) v.srcObject=null;
+}
+function resumeScan(){ stopScan(); startScan(); }
+
+$('#photoIn').onchange=async e=>{
+  const file=e.target.files[0]; e.target.value=''; if(!file) return;
+  toast('Распознаю…');
+  try{
+    const det=await getDetector();
+    if(det){
+      const bmp=await createImageBitmap(file); const r=await det.detect(bmp);
+      if(r.length) return lookupCode(r[0].rawValue);
+    }else{
+      const ZX=await loadZXing(); const url=URL.createObjectURL(file);
+      try{ const res=await new ZX.BrowserMultiFormatReader().decodeFromImageUrl(url); return lookupCode(res.getText()); } finally{ URL.revokeObjectURL(url); }
+    }
+    toast('Штрихкод не распознан — попробуйте ещё раз или введите цифры');
+  }catch(err){ toast('Штрихкод не распознан — попробуйте ещё раз или введите цифры'); }
+};
+$('#codeForm').onsubmit=e=>{ e.preventDefault(); const c=$('#codeIn').value.trim(); if(c){ stopScan(); lookupCode(c); $('#codeIn').value=''; } };
+
+/* ---------- events ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
+$('#prevDay').onclick=()=>{ cur.setDate(cur.getDate()-1); render(); };
+$('#nextDay').onclick=()=>{ cur.setDate(cur.getDate()+1); render(); };
+$('#fab').onclick=()=>openAdd();
+$('#scanTop').onclick=()=>{ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; openAdd(); };
+$('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; nativeScan(); };
+
+$('#view-diary').addEventListener('click',e=>{
+  if(e.target.closest('#scanBig')){ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; return openAdd(); }
+  const a=e.target.closest('[data-add]'); if(a) return openAdd(a.dataset.add);
+  const w=e.target.closest('[data-water]');
+  if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); renderDiary(); return; }
+  const it=e.target.closest('[data-edit]');
+  if(it){ const [m,id]=it.dataset.edit.split('|'); const en=day().meals[m].find(x=>x.id===id); if(en) openFood({...en,id:en.fid||en.id,hasNut:true},{...en,meal:m}); }
+});
+
+$('#view-progress').addEventListener('submit',e=>{
+  if(e.target.id!=='wForm') return; e.preventDefault();
+  const date=$('#wDate').value, kg=parseFloat($('#wKg').value); if(!date||!(kg>0)) return;
+  S.weights=S.weights.filter(w=>w.date!==date); S.weights.push({date,kg});
+  const latest=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0];
+  S.profile.weight=latest.kg; save(); renderProgress(); toast('Вес сохранён');
+});
+$('#view-progress').addEventListener('click',e=>{
+  const b=e.target.closest('[data-delw]'); if(!b) return;
+  S.weights=S.weights.filter(w=>w.date!==b.dataset.delw); save(); renderProgress();
+});
+
+$('#view-profile').addEventListener('submit',e=>{
+  if(e.target.id!=='profForm') return; e.preventDefault(); const fm=e.target;
+  const pP=+fm.pPct.value,cP=+fm.cPct.value,fP=+fm.fPct.value;
+  if(pP+cP+fP!==100) return toast(`Сумма БЖУ должна быть 100% (сейчас ${pP+cP+fP}%)`);
+  Object.assign(S.profile,{sex:fm.sex.value,age:+fm.age.value,height:+fm.height.value,weight:+fm.weight.value,activity:+fm.activity.value,goal:fm.goal.value,rate:+fm.rate.value});
+  Object.assign(S.goals,{kcal:fm.kcal.value?+fm.kcal.value:null,pPct:pP,cPct:cP,fPct:fP,water:+fm.water.value});
+  save(); renderProfile(); toast('Цели обновлены: '+goals().kcal+' ккал');
+});
+$('#view-profile').addEventListener('click',e=>{
+  if(e.target.id==='exportBtn'){
+    const data=JSON.stringify(S);
+    if(NATIVE){ try{ window.PorcijaNative.saveFile('porcija-backup-'+keyOf(new Date())+'.json', data); }catch(err){ toast('Не удалось сохранить'); } return; }
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([data],{type:'application/json'})); a.download='porcija-backup-'+keyOf(new Date())+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('Копия сохранена'); }
+    catch(err){ navigator.clipboard?.writeText(data).then(()=>toast('Скопировано в буфер обмена')); }
+  }
+  if(e.target.id==='wipeBtn'){
+    const b=e.target;
+    if(b.dataset.sure){ S=defaults(); save(); render(); toast('Данные удалены'); }
+    else{ b.dataset.sure=1; b.textContent='Нажмите ещё раз для подтверждения'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='Удалить все данные'; } },3000); }
+  }
+});
+$('#view-profile').addEventListener('change',async e=>{
+  if(e.target.id!=='importIn') return; const file=e.target.files[0]; if(!file) return;
+  try{ const d=JSON.parse(await file.text()); if(!d.diary) throw 0; S=Object.assign(defaults(),d); save(); render(); toast('Данные восстановлены'); }
+  catch(err){ toast('Неверный файл резервной копии'); }
+});
+
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopScan(); else if($('#addSheet').classList.contains('open')&&addMode==='scan') startScan(); });
+
+render();
+if(!NATIVE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
