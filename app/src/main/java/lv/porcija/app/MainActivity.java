@@ -1,7 +1,6 @@
 package lv.porcija.app;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -26,6 +25,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewClientCompat;
 
@@ -39,7 +39,7 @@ import org.json.JSONObject;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
 
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + HOST + "/assets/www/index.html";
@@ -53,10 +53,13 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private PermissionRequest pendingPermission;
     private String pendingSave;
+    private HealthSteps health;
+    private static final int REQ_NOTIF = 4;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        health = new HealthSteps(this);
         web = new WebView(this);
         setContentView(web);
 
@@ -179,6 +182,49 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** Health Connect: ask for permission to read steps. Answer goes to window.onHealthStatus(status). */
+        @JavascriptInterface
+        public void healthConnect() {
+            health.connect((status, steps) -> js("window.onHealthStatus && window.onHealthStatus(" + JSONObject.quote(status) + ")"));
+        }
+
+        @JavascriptInterface
+        public String healthAvailability() {
+            return health.availability();
+        }
+
+        /** Steps for a day "YYYY-MM-DD". Answer goes to window.onSteps(day, status, steps). */
+        @JavascriptInterface
+        public void readSteps(String day) {
+            health.readSteps(day, (status, steps) -> js("window.onSteps && window.onSteps(" + JSONObject.quote(day) + "," + JSONObject.quote(status) + "," + steps + ")"));
+        }
+
+        @JavascriptInterface
+        public void openHealthStore() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata")));
+                } catch (ActivityNotFoundException e) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")));
+                }
+            });
+        }
+
+        /** Daily reminders as JSON: [{id, time:"HH:MM", title, text, on}] */
+        @JavascriptInterface
+        public void setReminders(String json) {
+            ReminderReceiver.save(MainActivity.this, json);
+            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    && json.contains("\"on\":true")) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF));
+            }
+        }
+
+        @JavascriptInterface
+        public void testReminder() {
+            ReminderReceiver.show(MainActivity.this, 20, "Порция", "Так будут выглядеть напоминания 👋");
+        }
+
         @JavascriptInterface
         public boolean isSystemDark() {
             int mode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
@@ -253,6 +299,12 @@ public class MainActivity extends Activity {
             }
             pendingPermission = null;
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.porcijaResume && window.porcijaResume()", null);
     }
 
     @Override
