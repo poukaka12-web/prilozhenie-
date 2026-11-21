@@ -111,6 +111,38 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .cal div.today{outline:2px solid var(--ink);outline-offset:1px}
 .cal .wd{background:none;aspect-ratio:auto;font-size:11px}
 .mmac{font-size:12px;color:var(--muted);margin:-2px 0 4px}
+.mrow{display:flex;flex-wrap:wrap;gap:4px 16px}
+.mrow .btn.ghost{padding:8px 0}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.acts button{border:0;background:var(--card);border-radius:14px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;line-height:1.2;color:var(--ink)}
+.acts button span{font-size:26px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.chips button{border:0;border-radius:20px;padding:6px 12px;background:var(--card);color:var(--ink);font-size:13px}
+.chips button.on{background:var(--accent);color:var(--on-accent)}
+.arow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.arow:first-of-type{border-top:0}
+.arow .em{font-size:22px;width:30px;text-align:center}
+.arow .t{flex:1;min-width:0}
+.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.badge{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:8px 2px;border-radius:12px;font-size:10.5px;line-height:1.15;color:var(--muted)}
+.badge span{font-size:28px;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.badge.off span{filter:grayscale(1);opacity:.35;background:var(--line)}
+.badge.on{color:var(--ink);font-weight:600}
+.badge.new span{animation:pop .6s var(--spring) 3}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.kpi div{background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:18px}
+.kpi small{color:var(--muted);font-size:11.5px}
+.up{color:var(--warn)}.down{color:var(--good)}
+.mgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center;margin-top:8px}
+.mgrid div{background:color-mix(in srgb,var(--line) 45%,transparent);border-radius:10px;padding:8px 2px}
+.mgrid b{display:block;font-size:15px}
+.mgrid small{font-size:10.5px;color:var(--muted)}
+.rem{display:grid;grid-template-columns:1fr 96px 52px;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.rem input[type=time]{padding:7px 8px}
+.rem .switch{border:0;padding:0;justify-content:flex-end}
+.ing{display:grid;grid-template-columns:1fr 78px 30px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.ing input{padding:7px 8px}
 .mmac b{font-weight:600}
 /* color picker */
 .picker{margin-top:6px}
@@ -268,6 +300,49 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
   </div>
 </div>
 
+<!-- Quick calories -->
+<div class="sheet" id="quickSheet">
+  <div class="hd"><h2 id="quickTitle">⚡ Быстрое добавление</h2><button class="close" data-close>✕</button></div>
+  <div class="bd">
+    <form id="quickForm">
+      <label class="f"><span>Что это (необязательно)</span><input type="text" name="name" placeholder="Например: обед в кафе"></label>
+      <div class="grid4">
+        <label class="f"><span>Ккал</span><input type="number" name="kcal" step="any" min="0" inputmode="decimal" required></label>
+        <label class="f"><span>Белки</span><input type="number" name="p" step="any" min="0" inputmode="decimal"></label>
+        <label class="f"><span>Жиры</span><input type="number" name="f" step="any" min="0" inputmode="decimal"></label>
+        <label class="f"><span>Углев.</span><input type="number" name="c" step="any" min="0" inputmode="decimal"></label>
+      </div>
+      <label class="f"><span>Приём пищи</span><select name="meal" id="quickMeal"></select></label>
+      <button class="btn block">Добавить</button>
+      <button type="button" class="btn danger block hidden" id="quickDel" style="margin-top:8px">Удалить</button>
+    </form>
+  </div>
+</div>
+
+<!-- Recipe editor -->
+<div class="sheet" id="recipeSheet">
+  <div class="hd"><h2>🍲 Своё блюдо</h2><button class="close" data-close>✕</button></div>
+  <div class="bd" id="recipeBody"></div>
+</div>
+
+<!-- Activity -->
+<div class="sheet" id="actSheet">
+  <div class="hd"><h2 id="actTitle">Активность</h2><button class="close" data-close>✕</button></div>
+  <div class="bd" id="actBody"></div>
+</div>
+
+<!-- Steps -->
+<div class="sheet" id="stepsSheet">
+  <div class="hd"><h2>👣 Шаги</h2><button class="close" data-close>✕</button></div>
+  <div class="bd" id="stepsBody"></div>
+</div>
+
+<!-- Body measurements -->
+<div class="sheet" id="measureSheet">
+  <div class="hd"><h2>📏 Замеры тела</h2><button class="close" data-close>✕</button></div>
+  <div class="bd" id="measureBody"></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -281,8 +356,9 @@ const KEY = 'porcija.v1';
 /* ---------- storage ---------- */
 const defaults = () => ({
   profile:{sex:'f',age:30,height:168,weight:65,activity:1.375,goal:'maintain',rate:0.5,target:null},
-  settings:{theme:'auto',hue:172,sat:80,amoled:false,tint:true,anim:true,haptic:true,accentHex:null,bgLight:null,bgDark:null,cardLight:null,cardDark:null},
+  settings:{burnAdd:true,healthOn:false,stepsGoal:10000,theme:'auto',hue:172,sat:80,amoled:false,tint:true,anim:true,haptic:true,accentHex:null,bgLight:null,bgDark:null,cardLight:null,cardDark:null},
   visits:[], bestStreak:0,
+  favorites:[], recipes:[], measures:[], achieved:{}, reminders:remDefaults(),
   goals:{kcal:null,pPct:25,cPct:45,fPct:30,water:8},
   diary:{}, weights:[], recents:[], custom:[], cache:{}
 });
@@ -291,10 +367,19 @@ function hydrate(d){ const b=defaults(); const o=Object.assign(b,d||{}); o.profi
 try{ S = hydrate(JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){ S = defaults(); }
 let _bk;
 const save = () => {
+  clearTimeout(_achT); _achT=setTimeout(()=>{ try{ checkAchievements(); }catch(e){} },500);
   try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Не удалось сохранить данные'); }
   // automatic backup file outside the app (survives uninstalling) — Android app only
   if(window.PorcijaNative && window.PorcijaNative.autoBackup && hasData()){ clearTimeout(_bk); _bk=setTimeout(()=>{ try{ window.PorcijaNative.autoBackup(JSON.stringify(S)); }catch(e){} },2500); }
 };
+function remDefaults(){ return [
+  {id:1,label:'Завтрак',time:'08:30',on:false,text:'Время завтрака! Не забудьте записать 🍳'},
+  {id:2,label:'Обед',time:'13:00',on:false,text:'Пора обедать — запишите, что съели 🥗'},
+  {id:3,label:'Ужин',time:'19:00',on:false,text:'Ужин записан? 🍽️'},
+  {id:4,label:'Вода утром',time:'11:00',on:false,text:'Выпейте стакан воды 💧'},
+  {id:5,label:'Вода днём',time:'16:00',on:false,text:'Ещё стакан воды? 💧'},
+  {id:6,label:'Взвешивание',time:'08:00',on:false,text:'Доброе утро! Время взвеситься ⚖️'},
+  {id:7,label:'Итог дня',time:'21:00',on:false,text:'Проверьте, всё ли записано за сегодня ✍️'}]; }
 function recordVisit(){
   const k=keyOf(new Date());
   if(!Array.isArray(S.visits)) S.visits=[];
@@ -390,8 +475,9 @@ document.addEventListener('pointerdown',e=>{
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200); }
 
 function day(k=keyOf(cur)){
-  if(!S.diary[k]) S.diary[k] = {meals:{breakfast:[],lunch:[],dinner:[],snacks:[]}, water:0};
-  return S.diary[k];
+  if(!S.diary[k]) S.diary[k] = {meals:{breakfast:[],lunch:[],dinner:[],snacks:[]}, water:0, activities:[], steps:0};
+  const d=S.diary[k]; if(!d.activities) d.activities=[]; if(d.steps==null) d.steps=0;
+  return d;
 }
 const entryNut = e => { const m=e.grams/100; return {kcal:e.per100.kcal*m,p:e.per100.p*m,c:e.per100.c*m,f:e.per100.f*m}; };
 function totals(k){
@@ -454,7 +540,8 @@ let _flashId=null;
 function renderDiary(){
   setTimeout(()=>{_flashId=null;},50);
   const k=keyOf(cur), d=day(k), t=totals(k), g=goals();
-  const left=g.kcal-t.kcal;
+  const burn=dayBurn(k), budget=g.kcal+(S.settings.burnAdd!==false?burn:0);
+  const left=budget-t.kcal;
   let h='';
   if(window.PorcijaNative && !hasData() && !S.settings.restoreDismissed){
     h+=`<div class="card" style="border:2px solid var(--accent)"><h2>Переустановили приложение?</h2>
@@ -466,9 +553,9 @@ function renderDiary(){
   h+=`<button class="btn block" id="scanBig" style="margin-bottom:12px;padding:14px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Сканировать штрихкод</button>
   <div class="card">
-    <div class="eq small muted"><div><b style="color:var(--ink)">${r0(g.kcal)}</b>цель</div><div><b style="color:var(--ink)">− ${r0(t.kcal)}</b>съедено</div><div><b style="color:${left<0?'var(--warn)':'var(--accent)'}">${r0(left)}</b>${left<0?'перебор':'осталось'}</div></div>
+    <div class="eq small muted" style="grid-template-columns:repeat(4,1fr)"><div><b style="color:var(--ink)">${r0(g.kcal)}</b>цель</div><div><b style="color:var(--ink)">− ${r0(t.kcal)}</b>еда</div><div><b style="color:var(--good)">+ ${r0(S.settings.burnAdd!==false?burn:0)}</b>спорт</div><div><b style="color:${left<0?'var(--warn)':'var(--accent)'}">${r0(left)}</b>${left<0?'перебор':'осталось'}</div></div>
     <div class="summary">
-      <div class="ring">${ring(t.kcal,g.kcal)}<div class="center"><div class="big" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</div><div class="small muted">${left<0?'сверх нормы':'ккал осталось'}</div></div></div>
+      <div class="ring">${ring(t.kcal,budget)}<div class="center"><div class="big" data-count="${r0(Math.abs(left))}">${r0(Math.abs(left))}</div><div class="small muted">${left<0?'сверх нормы':'ккал осталось'}</div></div></div>
       <div>${macroBar('Белки',t.p,g.p,'var(--p)')}${macroBar('Углеводы',t.c,g.c,'var(--c)')}${macroBar('Жиры',t.f,g.f,'var(--f)')}</div>
     </div></div>`;
   for(const [m,lbl] of MEALS){
@@ -478,10 +565,14 @@ function renderDiary(){
       ${items.length?`<div class="mmac"><span style="color:var(--p)">●</span> Б <b>${r1(mt.p)}</b> &nbsp;<span style="color:var(--f)">●</span> Ж <b>${r1(mt.f)}</b> &nbsp;<span style="color:var(--c)">●</span> У <b>${r1(mt.c)}</b> г</div>`:''}`;
     for(const e of items){
       const n=entryNut(e);
-      h+=`<div class="item${e.id===_flashId?' flash':''}" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${esc(e.brand?e.brand+' · ':'')}${r0(e.grams)} г · Б ${r1(n.p)} · У ${r1(n.c)} · Ж ${r1(n.f)}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
+      h+=`<div class="item${e.id===_flashId?' flash':''}" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${e.quick?'⚡ ':''}${esc(e.name)}</div><div class="meta">${e.quick?'быстрое добавление':esc(e.brand?e.brand+' · ':'')+r0(e.grams)+' г'}${e.quick&&!(n.p||n.f||n.c)?'':` · Б ${r1(n.p)} · Ж ${r1(n.f)} · У ${r1(n.c)}`}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
     }
-    h+=`<button class="btn ghost" data-add="${m}">+ Добавить продукт</button></div>`;
+    const prev=new Date(cur); prev.setDate(prev.getDate()-1);
+    const yItems=(S.diary[keyOf(prev)]?.meals?.[m])||[];
+    const yK=yItems.reduce((s,e)=>s+entryNut(e).kcal,0);
+    h+=`<div class="mrow"><button class="btn ghost" data-add="${m}">+ Добавить</button><button class="btn ghost" data-quick="${m}">⚡ Быстро</button>${!items.length&&yItems.length?`<button class="btn ghost" data-yest="${m}">↻ Как вчера · ${r0(yK)}</button>`:''}${items.length>=2?`<button class="btn ghost" data-saverec="${m}">💾 В блюдо</button>`:''}</div></div>`;
   }
+  h+=activityCard(k,d,burn);
   const ws=wStats();
   if(ws.all.length){
     h+=`<div class="card" data-goto="progress" role="button" style="cursor:pointer"><div class="row between"><h2>Вес</h2><span class="muted small">подробнее ›</span></div>
@@ -510,8 +601,10 @@ function renderProgress(){
 
   $('#view-progress').innerHTML=`
    ${streakCard()}
+   ${weekCard(bars)}
    ${weightCard()}
-   <div class="card"><div class="row between"><h2>Калории за 7 дней</h2><span class="muted small">в среднем ${r0(avg)}</span></div>${bars}</div>`;
+   ${measureCard()}
+   ${badgesCard()}`;
 }
 
 function streakCard(){
@@ -660,6 +753,10 @@ function _renderProfile(){
     <button class="btn block">Сохранить</button>
   </div>
   </form>
+  ${remindersCard()}
+  <div class="card"><h3>Активность</h3>
+    <label class="switch" style="border:0;padding-top:0"><span>Прибавлять сожжённые калории к дневной норме</span><input type="checkbox" id="burnAddIn" ${S.settings.burnAdd!==false?'checked':''}></label>
+  </div>
   <div class="card" id="appearance"><h3>Оформление</h3>
     <div class="seg" id="themeSeg">${[['auto','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([v,l])=>`<button type="button" data-theme-set="${v}" class="${S.settings.theme===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="small muted" style="margin:4px 0 8px">Цвет акцента</div>
@@ -714,10 +811,14 @@ function countUp(){
 /* ---------- sheets ---------- */
 function openSheet(id){ $('#bg').classList.add('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); $('#'+id).classList.add('open'); }
 function closeSheets(){ $('#bg').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); stopScan(); }
-$('#bg').onclick=closeSheets;
+$('#bg').onclick=()=>{ pickMode=null; closeSheets(); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
   const sh=b.closest('.sheet').id;
-  if(sh==='addSheet') closeSheets(); else { openSheet('addSheet'); if(addMode==='scan') startScan(); }
+  if(sh==='addSheet'){ if(pickMode){ pickMode=null; return openRecipe(); } return closeSheets(); }
+  if(sh==='foodSheet' && editing) return closeSheets();
+  if(sh==='foodSheet' || sh==='customSheet'){ openSheet('addSheet'); if(addMode==='scan') startScan(); return; }
+  if(sh==='recipeSheet' && recipeFrom==='add'){ openSheet('addSheet'); setMode('custom'); return; }
+  closeSheets();
 });
 
 /* ---------- add flow ---------- */
@@ -726,7 +827,9 @@ $('#mealSel').innerHTML=MEALS.map(([v,l])=>`<option value="${v}">${l}</option>`)
 $('#mealSel').onchange=e=>activeMeal=e.target.value;
 
 function openAdd(meal){
-  activeMeal=meal||guessMeal(); $('#mealSel').value=activeMeal;
+  if(!pickMode){ activeMeal=meal||guessMeal(); $('#mealSel').value=activeMeal; }
+  $('#mealSel').classList.toggle('hidden', !!pickMode);
+  $('#addTitle').textContent = pickMode ? 'Ингредиент для блюда' : 'Добавить';
   openSheet('addSheet'); setMode(addMode);
 }
 function guessMeal(){ const h=new Date().getHours(); return h<11?'breakfast':h<16?'lunch':h<21?'dinner':'snacks'; }
@@ -735,7 +838,7 @@ function setMode(m){
   document.querySelectorAll('#addSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
   ['search','scan','recent','custom'].forEach(x=>$('#pane-'+x).classList.toggle('hidden',x!==m));
   if(m==='scan') startScan(); else stopScan();
-  if(m==='recent') renderList('#pane-recent', S.recents, 'Здесь появятся продукты, которые вы добавляли.');
+  if(m==='recent') renderRecent();
   if(m==='custom') renderCustom();
   if(m==='search') setTimeout(()=>$('#q').focus(),50);
 }
@@ -750,9 +853,21 @@ function renderList(sel, arr, emptyMsg, extra=''){
   listCtx=arr;
   $(sel).innerHTML = extra + (arr.length? arr.map(resRow).join('') : `<div class="empty">${emptyMsg}</div>`);
 }
+function sectioned(sel, groups, emptyMsg, extra=''){
+  listCtx=[]; let h=extra;
+  for(const [title,arr] of groups){ if(!arr.length) continue; h+=`<h3 style="margin:12px 0 6px">${title}</h3>`; for(const f of arr){ h+=resRow(f,listCtx.length); listCtx.push(f); } }
+  if(!listCtx.length) h+=`<div class="empty">${emptyMsg}</div>`;
+  $(sel).innerHTML=h;
+}
+function renderRecent(){
+  const favIds=new Set(S.favorites.map(f=>f.id));
+  sectioned('#pane-recent', [['⭐ Избранное',S.favorites],['🕓 Недавние',S.recents.filter(f=>!favIds.has(f.id))]], 'Здесь появятся продукты, которые вы добавляли. Нажмите ☆ на продукте, чтобы добавить его в избранное.');
+}
 function renderCustom(){
-  renderList('#pane-custom', S.custom, 'Пока нет своих продуктов.', `<button class="btn soft block" id="newCustom" style="margin-bottom:10px">+ Создать продукт</button>`);
+  sectioned('#pane-custom', [['🍲 Мои блюда',S.recipes.map(recipeFood)],['🥫 Мои продукты',S.custom]], 'Создайте своё блюдо из нескольких продуктов — потом его можно добавлять в одно касание.',
+    `<div class="grid2" style="margin-bottom:4px">${pickMode?'':`<button class="btn soft" id="newRecipe">+ Блюдо</button>`}<button class="btn soft" id="newCustom">+ Продукт</button></div>`);
   $('#newCustom').onclick=()=>openCustom();
+  const nr=$('#newRecipe'); if(nr) nr.onclick=()=>{ recipeDraft={name:'',servings:1,items:[]}; recipeFrom='add'; openRecipe(); };
 }
 document.querySelector('#addSheet .bd').addEventListener('click',e=>{
   const b=e.target.closest('[data-pick]'); if(b) openFood(listCtx[+b.dataset.pick]);
@@ -845,22 +960,27 @@ function openFood(f, entry){
   const initG = entry? entry.grams : (sv||100);
   $('#foodBody').innerHTML=`
    <div class="row" style="margin-bottom:10px">${f.img?`<img src="${esc(f.img)}" style="width:64px;height:64px;border-radius:10px;object-fit:cover" alt="">`:''}
-   <div style="min-width:0"><div style="font-weight:600">${esc(f.name)}</div><div class="small muted">${esc(f.brand||'')}${f.code?` · <span class="chip">${esc(f.code)}</span>`:''}</div></div></div>
+   <div style="min-width:0;flex:1"><div style="font-weight:600">${esc(f.name)}</div><div class="small muted">${esc(f.brand||'')}${f.code?` · <span class="chip">${esc(f.code)}</span>`:''}</div></div>
+   ${pickMode?'':`<button class="iconbtn" id="favBtn" aria-label="Избранное" style="font-size:20px;flex:none">${isFav(f.id)?'⭐':'☆'}</button>`}</div>
    <div class="grid2">
      <label class="f"><span>Количество</span><input type="number" id="amt" step="any" min="0" value="${entry?r1(initG/(entry.unit==='serv'&&sv?sv:1)):(sv?1:100)}"></label>
      <label class="f"><span>Единица</span><select id="unit"><option value="g">граммы / мл</option>${sv?`<option value="serv" ${(!entry&&sv)||(entry&&entry.unit==='serv')?'selected':''}>порция (${r0(sv)} г${f.servingLbl?' · '+esc(f.servingLbl):''})</option>`:''}</select></label>
    </div>
    <div class="stat" id="nutPrev"></div>
-   <label class="f"><span>Приём пищи</span><select id="mealSel2">${MEALS.map(([v,l])=>`<option value="${v}" ${v===(entry?entry.meal:activeMeal)?'selected':''}>${l}</option>`).join('')}</select></label>
-   <button class="btn block" id="saveFood">${entry?'Сохранить':'Добавить в дневник'}</button>
+   <label class="f ${pickMode?'hidden':''}"><span>Приём пищи</span><select id="mealSel2">${MEALS.map(([v,l])=>`<option value="${v}" ${v===(entry?entry.meal:activeMeal)?'selected':''}>${l}</option>`).join('')}</select></label>
+   <button class="btn block" id="saveFood">${pickMode?'Добавить в блюдо':entry?'Сохранить':'Добавить в дневник'}</button>
+   ${String(f.id||'').startsWith('rec:')&&!entry&&!pickMode?'<button class="btn ghost block" id="editRec">✏️ Изменить блюдо</button>':''}
    ${entry?'<button class="btn danger block" id="delFood" style="margin-top:8px">Удалить из дневника</button>':''}
    <p class="small muted" style="text-align:center">На 100 г: ${r0(f.per100.kcal)} ккал · Б ${r1(f.per100.p)} · У ${r1(f.per100.c)} · Ж ${r1(f.per100.f)}</p>`;
   const grams=()=>{ const a=parseFloat($('#amt').value)||0; return $('#unit').value==='serv'&&sv? a*sv : a; };
   const upd=()=>{ const m=grams()/100; $('#nutPrev').innerHTML=`<div><b>${r0(f.per100.kcal*m)}</b><span class="small muted">ккал</span></div><div><b style="color:var(--p)">${r1(f.per100.p*m)}</b><span class="small muted">белки</span></div><div><b style="color:var(--c)">${r1(f.per100.c*m)}</b><span class="small muted">углев.</span></div><div><b style="color:var(--f)">${r1(f.per100.f*m)}</b><span class="small muted">жиры</span></div>`; };
   $('#unit').onchange=()=>{ $('#amt').value = $('#unit').value==='serv'?1:(sv?r0(sv):100); upd(); };
   $('#amt').oninput=upd; upd();
+  const fb=$('#favBtn'); if(fb) fb.onclick=()=>{ toggleFav(f); fb.textContent=isFav(f.id)?'⭐':'☆'; haptic(8); if(S.settings.anim!==false) fb.animate([{transform:'scale(.5)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:400}); };
+  const er=$('#editRec'); if(er) er.onclick=()=>{ const r=S.recipes.find(x=>'rec:'+x.id===f.id); if(r){ recipeDraft=JSON.parse(JSON.stringify(r)); recipeFrom='add'; openRecipe(); } };
   $('#saveFood').onclick=()=>{
     const g=grams(); if(!(g>0)) return toast('Укажите количество');
+    if(pickMode){ recipeDraft.items.push({id:uid(),name:f.name,brand:f.brand||'',per100:f.per100,grams:g}); pickMode=null; haptic(10); openRecipe(); return; }
     const meal=$('#mealSel2').value, unit=$('#unit').value;
     const base={name:f.name,brand:f.brand||'',code:f.code||'',img:f.img||'',per100:f.per100,serving:f.serving||null,servingLbl:f.servingLbl||'',fid:f.id};
     const d=day();
@@ -984,13 +1104,19 @@ $('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; stopScan(); na
 
 $('#view-diary').addEventListener('click',e=>{
   if(e.target.id==='dismissRestore'){ S.settings.restoreDismissed=true; save(); renderDiary(); return; }
+  const qa=e.target.closest('[data-quick]'); if(qa){ return openQuick(qa.dataset.quick); }
+  const ye=e.target.closest('[data-yest]'); if(ye){ copyYesterday(ye.dataset.yest); return; }
+  const sr=e.target.closest('[data-saverec]'); if(sr){ mealToRecipe(sr.dataset.saverec); return; }
+  if(e.target.closest('[data-addact]')){ openAct(); return; }
+  const ac=e.target.closest('[data-act]'); if(ac){ const a=day().activities.find(x=>x.id===ac.dataset.act); if(a) openAct(a); return; }
+  if(e.target.closest('[data-steps]')){ openSteps(); return; }
   const go=e.target.closest('[data-goto]'); if(go){ tab=go.dataset.goto; render(true); window.scrollTo(0,0); return; }
   if(e.target.closest('#scanBig')){ addMode='scan'; return openAdd(); }
   const a=e.target.closest('[data-add]'); if(a) return openAdd(a.dataset.add);
   const w=e.target.closest('[data-water]');
   if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); haptic(10); renderDiary(); countUp(); const g=document.querySelector(`[data-water="${i}"]`); g&&g.classList.add('pop'); return; }
   const it=e.target.closest('[data-edit]');
-  if(it){ const [m,id]=it.dataset.edit.split('|'); const en=day().meals[m].find(x=>x.id===id); if(en) openFood({...en,id:en.fid||en.id,hasNut:true},{...en,meal:m}); }
+  if(it){ const [m,id]=it.dataset.edit.split('|'); const en=day().meals[m].find(x=>x.id===id); if(!en) return; if(en.quick) return openQuick(m,en); openFood({...en,id:en.fid||en.id,hasNut:true},{...en,meal:m}); }
 });
 
 $('#view-progress').addEventListener('submit',e=>{
@@ -1025,6 +1151,7 @@ $('#view-profile').addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-set]'); if(th){ S.settings.theme=th.dataset.themeSet; save(); applyTheme(); refreshAppearance(); return; }
   const pr=e.target.closest('[data-preset]'); if(pr){ const [h,sa]=pr.dataset.preset.split(',').map(Number); S.settings.hue=h; S.settings.sat=sa; S.settings.accentHex=null; save(); applyTheme(); haptic(8); refreshAppearance(); return; }
   const pt=e.target.closest('[data-pk]'); if(pt){ pkTarget=pt.dataset.pk; refreshAppearance(); return; }
+  if(e.target.id==='remTest'){ try{ window.PorcijaNative.testReminder(); }catch(err){} return; }
   if(e.target.id==='pkReset'){ S.settings[pkKey()]=null; save(); applyTheme(); refreshAppearance(); toast('Цвет подбирается автоматически'); return; }
   if(e.target.id==='resetTheme'){ const d=defaults().settings; Object.assign(S.settings,{hue:d.hue,sat:d.sat,amoled:d.amoled,tint:d.tint,accentHex:null,bgLight:null,bgDark:null,cardLight:null,cardDark:null}); save(); applyTheme(); refreshAppearance(); toast('Оформление сброшено'); return; }
   if(e.target.id==='exportBtn'){
@@ -1042,6 +1169,306 @@ $('#view-profile').addEventListener('click',e=>{
 function refreshAppearance(){ // re-render, keep scroll position
   const y=window.scrollY; renderProfile(); window.scrollTo(0,y);
 }
+/* =================== QUICK ADD =================== */
+let pickMode=null, recipeDraft=null, recipeFrom=null;
+function isFav(id){ return S.favorites.some(f=>f.id===id); }
+function toggleFav(f){
+  if(isFav(f.id)){ S.favorites=S.favorites.filter(x=>x.id!==f.id); toast('Убрано из избранного'); }
+  else { S.favorites.unshift({id:f.id,code:f.code||'',name:f.name,brand:f.brand||'',img:f.img||'',serving:f.serving||null,servingLbl:f.servingLbl||'',per100:f.per100,hasNut:true}); toast('⭐ В избранном'); }
+  save();
+}
+function copyYesterday(m){
+  const prev=new Date(cur); prev.setDate(prev.getDate()-1);
+  const src=S.diary[keyOf(prev)]?.meals?.[m]||[]; if(!src.length) return;
+  const d=day(); const copies=src.map(e=>({...JSON.parse(JSON.stringify(e)),id:uid()}));
+  d.meals[m].push(...copies); _flashId=copies[copies.length-1].id; save(); haptic(15); renderDiary(); countUp();
+  toast(`Скопировано: ${copies.length} ${copies.length===1?'продукт':copies.length<5?'продукта':'продуктов'}`);
+}
+/* quick calories */
+let quickEdit=null;
+$('#quickMeal').innerHTML=MEALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+function openQuick(m, en){
+  quickEdit = en ? {meal:m,id:en.id} : null;
+  const fm=$('#quickForm'); fm.reset(); fm.meal.value=m||guessMeal();
+  $('#quickTitle').textContent = en ? 'Изменить запись' : '⚡ Быстрое добавление';
+  $('#quickDel').classList.toggle('hidden', !en);
+  if(en){ fm.name.value=en.name==='Быстрое добавление'?'':en.name; fm.kcal.value=r0(en.per100.kcal); fm.p.value=en.per100.p||''; fm.f.value=en.per100.f||''; fm.c.value=en.per100.c||''; }
+  openSheet('quickSheet'); setTimeout(()=>fm.kcal.focus(),80);
+}
+$('#quickForm').onsubmit=e=>{
+  e.preventDefault(); const fm=e.target; const d=day();
+  const en={name:fm.name.value.trim()||'Быстрое добавление',brand:'',code:'',img:'',quick:true,grams:100,unit:'g',
+    per100:{kcal:+fm.kcal.value||0,p:+fm.p.value||0,c:+fm.c.value||0,f:+fm.f.value||0}};
+  if(quickEdit){ d.meals[quickEdit.meal]=d.meals[quickEdit.meal].filter(x=>x.id!==quickEdit.id); en.id=quickEdit.id; } else en.id=uid();
+  d.meals[fm.meal.value].push(en); _flashId=en.id; save(); closeSheets(); haptic(15); render(); toast(quickEdit?'Сохранено':`Добавлено: ${r0(en.per100.kcal)} ккал`);
+};
+$('#quickDel').onclick=()=>{ if(!quickEdit) return; const d=day(); d.meals[quickEdit.meal]=d.meals[quickEdit.meal].filter(x=>x.id!==quickEdit.id); save(); closeSheets(); render(); toast('Удалено'); };
+
+/* recipes */
+function recipeTotals(r){ const t={g:0,kcal:0,p:0,c:0,f:0}; for(const i of r.items){ const m=i.grams/100; t.g+=i.grams; t.kcal+=i.per100.kcal*m; t.p+=i.per100.p*m; t.c+=i.per100.c*m; t.f+=i.per100.f*m; } return t; }
+function recipeFood(r){
+  const t=recipeTotals(r), g=t.g||1, sv=Math.max(1,r.servings||1);
+  return {id:'rec:'+r.id,code:'',name:r.name,brand:`Своё блюдо · ${sv} ${sv===1?'порция':sv<5?'порции':'порций'}`,img:'',serving:Math.round(t.g/sv),servingLbl:'1 порция',
+    per100:{kcal:t.kcal/g*100,p:t.p/g*100,c:t.c/g*100,f:t.f/g*100},hasNut:true};
+}
+function mealToRecipe(m){
+  const items=day().meals[m].map(e=>({id:uid(),name:e.name,brand:e.brand||'',per100:e.per100,grams:e.grams}));
+  const lbl=MEALS.find(x=>x[0]===m)[1];
+  recipeDraft={name:`Мой ${lbl.toLowerCase()}`,servings:1,items}; recipeFrom='diary'; openRecipe();
+}
+function openRecipe(){
+  const r=recipeDraft, t=recipeTotals(r), sv=Math.max(1,r.servings||1);
+  $('#recipeBody').innerHTML=`
+    <label class="f"><span>Название</span><input type="text" id="rName" value="${esc(r.name)}" placeholder="Например: омлет с сыром"></label>
+    <label class="f"><span>Сколько порций получается</span><input type="number" id="rServ" min="1" step="1" value="${sv}" inputmode="numeric"></label>
+    <h3 style="margin:8px 0 4px">Ингредиенты</h3>
+    ${r.items.length?r.items.map((i,ix)=>`<div class="ing"><div style="min-width:0"><div class="nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(i.name)}</div><div class="small muted">${r0(i.per100.kcal*i.grams/100)} ккал</div></div>
+      <label class="row" style="gap:4px"><input type="number" data-rg="${ix}" value="${r1(i.grams)}" min="0" step="any" inputmode="decimal"><span class="small muted">г</span></label>
+      <button type="button" class="close" data-rdel="${ix}" aria-label="Убрать">✕</button></div>`).join(''):'<div class="empty">Добавьте продукты, из которых готовите блюдо</div>'}
+    <button type="button" class="btn soft block" id="rAdd" style="margin:8px 0 12px">+ Добавить ингредиент</button>
+    <div class="stat" id="rTot"></div>
+    <button type="button" class="btn block" id="rSave">Сохранить блюдо</button>
+    ${r.id?'<button type="button" class="btn danger block" id="rDel" style="margin-top:8px">Удалить блюдо</button>':''}`;
+  const tot=()=>{ const t=recipeTotals(r), sv=Math.max(1,r.servings||1);
+    $('#rTot').innerHTML=`<div><b>${r0(t.kcal/sv)}</b><span class="small muted">ккал/порц.</span></div><div><b style="color:var(--p)">${r1(t.p/sv)}</b><span class="small muted">белки</span></div><div><b style="color:var(--f)">${r1(t.f/sv)}</b><span class="small muted">жиры</span></div><div><b style="color:var(--c)">${r1(t.c/sv)}</b><span class="small muted">углев.</span></div>`; };
+  tot();
+  $('#rName').oninput=e=>{ r.name=e.target.value; };
+  $('#rServ').oninput=e=>{ r.servings=Math.max(1,parseInt(e.target.value)||1); tot(); };
+  $('#recipeBody').oninput=e=>{ const g=e.target.dataset.rg; if(g!=null){ r.items[+g].grams=parseFloat(e.target.value)||0; tot(); } };
+  $('#recipeBody').onclick=e=>{ const d=e.target.closest('[data-rdel]'); if(d){ r.items.splice(+d.dataset.rdel,1); openRecipe(); } };
+  $('#rAdd').onclick=()=>{ pickMode='recipe'; addMode='search'; openAdd(); };
+  $('#rSave').onclick=()=>{
+    if(!r.name.trim()) return toast('Назовите блюдо');
+    if(!r.items.length) return toast('Добавьте хотя бы один ингредиент');
+    if(!r.id) r.id=uid();
+    S.recipes=[r,...S.recipes.filter(x=>x.id!==r.id)]; save(); haptic(15);
+    toast('🍲 Блюдо сохранено'); recipeDraft=null;
+    if(recipeFrom==='add'){ openSheet('addSheet'); setMode('custom'); } else closeSheets();
+  };
+  const rd=$('#rDel'); if(rd) rd.onclick=()=>{ S.recipes=S.recipes.filter(x=>x.id!==r.id); save(); toast('Блюдо удалено'); recipeDraft=null; if(recipeFrom==='add'){ openSheet('addSheet'); setMode('custom'); } else closeSheets(); };
+  openSheet('recipeSheet');
+}
+
+/* =================== ACTIVITY & STEPS =================== */
+const ACTS=[
+ ['walk','Ходьба','🚶',3.5],['walkfast','Быстрая ходьба','🚶‍♀️',4.3],['jog','Бег трусцой','🏃‍♀️',7.0],['run','Бег','🏃',9.8],
+ ['bike','Велосипед','🚴',7.0],['swim','Плавание','🏊',6.0],['gym','Силовая','🏋️',5.0],['hiit','Интервальная (HIIT)','🔥',8.0],
+ ['aerobics','Фитнес / аэробика','🤸',6.5],['dance','Танцы','💃',5.0],['yoga','Йога','🧘',2.5],['pilates','Пилатес','🧘‍♀️',3.0],
+ ['stretch','Растяжка','🙆',2.3],['rope','Скакалка','⏫',11.0],['stairs','Лестница','📶',8.0],['ellip','Эллипс','🔄',5.0],
+ ['row','Гребля','🚣',7.0],['hike','Поход','🥾',6.0],['ski','Лыжи','⛷️',7.0],['skate','Коньки / ролики','⛸️',7.0],
+ ['football','Футбол','⚽',7.0],['basket','Баскетбол','🏀',6.5],['tennis','Теннис','🎾',7.3],['volley','Волейбол','🏐',4.0],
+ ['clean','Уборка','🧹',3.3],['garden','Сад / огород','🌱',3.8],['other','Другое','✨',4.0]];
+const curWeight=()=>{ const w=[...S.weights].sort((a,b)=>b.date.localeCompare(a.date))[0]; return w?w.kg:(S.profile.weight||70); };
+const stepsKcal=n=>Math.round((n||0)*0.00057*curWeight());
+function dayBurn(k){ const d=S.diary[k]; if(!d) return 0; return (d.activities||[]).reduce((s,a)=>s+(a.kcal||0),0)+stepsKcal(d.steps); }
+function activityCard(k,d,burn){
+  const goal=S.settings.stepsGoal||10000, st=d.steps||0;
+  let h=`<div class="card"><div class="row between" style="margin-bottom:6px"><h2>Активность</h2><span class="small" style="color:var(--good);font-weight:600">${burn?`🔥 ${r0(burn)} ккал`:''}</span></div>
+    <div class="arow" data-steps role="button"><div class="em">👣</div><div class="t"><div><b>${st.toLocaleString('ru-RU')}</b> <span class="small muted">/ ${goal.toLocaleString('ru-RU')} шагов${d.stepsSrc==='hc'?' · с браслета':''}</span></div>
+      <div class="bar" style="margin-top:5px;height:6px"><i style="width:${Math.min(100,st/goal*100)}%;background:var(--good)"></i></div></div><div class="small muted">${st?stepsKcal(st)+' ккал':'›'}</div></div>`;
+  for(const a of d.activities){ h+=`<div class="arow" data-act="${a.id}" role="button"><div class="em">${a.emoji}</div><div class="t"><b>${esc(a.name)}</b><div class="small muted">${a.minutes?a.minutes+' мин':''}</div></div><div class="kc">${r0(a.kcal)}</div></div>`; }
+  h+=`<div class="mrow"><button class="btn ghost" data-addact>+ Тренировка</button><button class="btn ghost" data-steps>👣 ${S.settings.healthOn?'Шаги':'Ввести шаги'}</button></div></div>`;
+  return h;
+}
+let actSel=null, actEdit=null;
+function openAct(edit){
+  actEdit=edit||null; actSel=edit?ACTS.find(a=>a[0]===edit.type)||ACTS[ACTS.length-1]:null;
+  renderAct(); openSheet('actSheet');
+}
+function renderAct(){
+  const b=$('#actBody');
+  if(!actSel){
+    $('#actTitle').textContent='Выберите активность';
+    b.innerHTML=`<input type="search" id="actQ" placeholder="Поиск: бег, йога, плавание…" style="margin-bottom:10px"><div class="acts" id="actGrid">${ACTS.map(a=>`<button type="button" data-a="${a[0]}"><span>${a[2]}</span>${a[1]}</button>`).join('')}</div>`;
+    $('#actQ').oninput=e=>{ const q=e.target.value.toLowerCase(); document.querySelectorAll('#actGrid [data-a]').forEach(x=>x.classList.toggle('hidden',!x.textContent.toLowerCase().includes(q))); };
+    b.onclick=e=>{ const x=e.target.closest('[data-a]'); if(x){ actSel=ACTS.find(a=>a[0]===x.dataset.a); haptic(8); renderAct(); } };
+    return;
+  }
+  const [type,name,emoji,met]=actSel, w=curWeight();
+  const min0=actEdit?actEdit.minutes:30;
+  $('#actTitle').textContent=actEdit?'Изменить':'Добавить активность';
+  b.innerHTML=`<div class="row" style="margin-bottom:12px"><div style="font-size:40px">${emoji}</div><div><div style="font-weight:700;font-size:17px">${name}</div>${actEdit?'':'<button type="button" class="btn ghost" id="actBack" style="padding:2px 0">← другая активность</button>'}</div></div>
+    <label class="f"><span>Длительность, минут</span><input type="number" id="actMin" min="1" step="1" value="${min0||''}" inputmode="numeric"></label>
+    <div class="chips">${[10,15,20,30,45,60,90].map(m=>`<button type="button" data-min="${m}">${m} мин</button>`).join('')}</div>
+    <label class="f"><span>Или точные калории (например, с браслета)</span><input type="number" id="actKcal" min="0" step="1" value="${actEdit&&actEdit.manual?r0(actEdit.kcal):''}" placeholder="рассчитать автоматически" inputmode="numeric"></label>
+    <div class="card" style="text-align:center;margin:6px 0 12px"><div class="small muted">Сожжено примерно</div><div style="font-size:30px;font-weight:800;color:var(--good)" id="actOut">0</div><div class="small muted">ккал · расчёт по вашему весу ${fmt1(w)} кг</div></div>
+    <button type="button" class="btn block" id="actSave">${actEdit?'Сохранить':'Добавить'}</button>
+    ${actEdit?'<button type="button" class="btn danger block" id="actDel" style="margin-top:8px">Удалить</button>':''}`;
+  const calc=()=>{ const man=parseFloat($('#actKcal').value); const mins=parseFloat($('#actMin').value)||0; return man>0?man:met*w*mins/60; };
+  const upd=()=>{ $('#actOut').textContent=r0(calc()); document.querySelectorAll('[data-min]').forEach(c=>c.classList.toggle('on',+c.dataset.min===+$('#actMin').value)); };
+  $('#actMin').oninput=upd; $('#actKcal').oninput=upd; upd();
+  b.onclick=e=>{ const c=e.target.closest('[data-min]'); if(c){ $('#actMin').value=c.dataset.min; upd(); haptic(6); } };
+  const bk=$('#actBack'); if(bk) bk.onclick=()=>{ actSel=null; renderAct(); };
+  $('#actSave').onclick=()=>{
+    const mins=parseFloat($('#actMin').value)||0, kc=calc(); if(!(kc>0)) return toast('Укажите длительность');
+    const d=day(); const a={id:actEdit?actEdit.id:uid(),type,name,emoji,minutes:mins,kcal:Math.round(kc),manual:parseFloat($('#actKcal').value)>0};
+    if(actEdit) d.activities=d.activities.map(x=>x.id===a.id?a:x); else d.activities.push(a);
+    save(); closeSheets(); haptic(15); render(); toast(`${emoji} +${a.kcal} ккал к норме`);
+  };
+  const dl=$('#actDel'); if(dl) dl.onclick=()=>{ const d=day(); d.activities=d.activities.filter(x=>x.id!==actEdit.id); save(); closeSheets(); render(); toast('Удалено'); };
+}
+function openSteps(){
+  const d=day(), avail = NATIVE && window.PorcijaNative.healthAvailability ? (()=>{ try{ return window.PorcijaNative.healthAvailability(); }catch(e){ return 'unsupported'; } })() : 'none';
+  const on=S.settings.healthOn;
+  $('#stepsBody').innerHTML=`
+    ${NATIVE?`<div class="card" style="border:2px solid ${on?'var(--good)':'var(--line)'}">
+      <div class="row" style="align-items:flex-start"><div style="font-size:30px">⌚</div><div style="flex:1"><b>${on?'Браслет подключён':'Шаги с браслета или телефона'}</b>
+      <div class="small muted" style="margin-top:3px">${on?'Шаги автоматически берутся из Health Connect каждый раз, когда вы открываете приложение.':'Через Health Connect: туда передают шаги Mi Fitness, Zepp Life, Samsung Health, Fitbit, Garmin Connect, Google Fit и другие приложения браслетов.'}</div></div></div>
+      ${avail==='update_required'?'<button type="button" class="btn block" id="hcStore" style="margin-top:10px">Установить Health Connect</button>':avail==='unsupported'?'<p class="small" style="color:var(--warn)">На этом телефоне Health Connect недоступен (нужен Android 9 или новее).</p>':
+        on?`<div class="grid2" style="margin-top:10px"><button type="button" class="btn soft" id="hcSync">🔄 Обновить</button><button type="button" class="btn ghost" id="hcOff">Отключить</button></div>`:'<button type="button" class="btn block" id="hcOn" style="margin-top:10px">Подключить браслет</button>'}
+    </div>`:''}
+    <label class="f"><span>Шагов за ${keyOf(cur)===keyOf(new Date())?'сегодня':cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</span><input type="number" id="stIn" min="0" step="1" value="${d.steps||''}" inputmode="numeric" placeholder="например, 8000"></label>
+    <div class="small muted" id="stK" style="margin:-4px 0 12px"></div>
+    <label class="f"><span>Цель по шагам в день</span><input type="number" id="stGoal" min="1000" step="500" value="${S.settings.stepsGoal||10000}" inputmode="numeric"></label>
+    <button type="button" class="btn block" id="stSave">Сохранить</button>
+    <p class="small muted">Совет: если ходьба уже записана как тренировка, её шаги посчитаются дважды. Записывайте прогулку либо шагами, либо тренировкой.</p>`;
+  const k=()=>{ $('#stK').textContent=`≈ ${stepsKcal(+$('#stIn').value||0)} ккал при весе ${fmt1(curWeight())} кг`; }; $('#stIn').oninput=k; k();
+  $('#stSave').onclick=()=>{ const n=Math.max(0,parseInt($('#stIn').value)||0); if(n!==(d.steps||0)){ d.steps=n; d.stepsSrc='manual'; } S.settings.stepsGoal=Math.max(1000,parseInt($('#stGoal').value)||10000); save(); closeSheets(); render(); toast('👣 Шаги сохранены'); };
+  const hon=$('#hcOn'); if(hon) hon.onclick=()=>{ toast('Открываю Health Connect…'); window.PorcijaNative.healthConnect(); };
+  const hs=$('#hcSync'); if(hs) hs.onclick=()=>{ const dd=day(); if(dd.stepsSrc==='manual') dd.stepsSrc=''; syncSteps(true); };
+  const hoff=$('#hcOff'); if(hoff) hoff.onclick=()=>{ S.settings.healthOn=false; save(); openSteps(); toast('Браслет отключён'); };
+  const hst=$('#hcStore'); if(hst) hst.onclick=()=>window.PorcijaNative.openHealthStore();
+  openSheet('stepsSheet');
+}
+function syncSteps(loud){
+  if(!NATIVE || !S.settings.healthOn || !window.PorcijaNative.readSteps) return;
+  const keys=new Set([keyOf(new Date()), keyOf(cur)]);
+  keys.forEach(k=>{ try{ window.PorcijaNative.readSteps(k); }catch(e){} });
+  if(loud) toast('Обновляю шаги…');
+}
+window.onHealthStatus = st => {
+  if(st==='granted'){ S.settings.healthOn=true; save(); toast('⌚ Подключено! Загружаю шаги'); syncSteps(); if($('#stepsSheet').classList.contains('open')) openSteps(); }
+  else if(st==='denied') toast('Доступ к шагам не разрешён');
+  else if(st==='update_required'){ toast('Нужно установить Health Connect'); window.PorcijaNative.openHealthStore(); }
+  else if(st==='unsupported') toast('Health Connect недоступен на этом телефоне');
+  else toast('Не получилось подключиться');
+};
+window.onSteps = (k, st, n) => {
+  if(st==='ok'){
+    const d=day(k);
+    if(d.stepsSrc!=='manual' || n>(d.steps||0)){ const changed=d.steps!==n; d.steps=n; d.stepsSrc='hc'; if(changed){ save(); if(tab==='diary') renderDiary(); } }
+  } else if(st==='no_permission'){ S.settings.healthOn=false; save(); }
+};
+window.porcijaResume = () => { if(recordVisit() && tab==='diary') renderDiary(); syncSteps(); };
+
+/* =================== WEEKLY REPORT =================== */
+function weekStats(offset){
+  const out={days:0,kcal:0,p:0,c:0,f:0,water:0,steps:0,burn:0,mins:0,norm:0,list:[]};
+  const g=goals();
+  for(let i=6;i>=0;i--){
+    const dt=new Date(); dt.setDate(dt.getDate()-i-offset); const k=keyOf(dt), d=S.diary[k], t=totals(k);
+    const logged=t.kcal>0, burn=dayBurn(k), budget=g.kcal+(S.settings.burnAdd!==false?burn:0);
+    out.list.push({dt,k,kc:t.kcal,budget});
+    if(logged){ out.days++; out.kcal+=t.kcal; out.p+=t.p; out.c+=t.c; out.f+=t.f; if(t.kcal<=budget*1.05 && t.kcal>=budget*.7) out.norm++; }
+    if(d){ out.water+=d.water||0; out.steps+=d.steps||0; out.burn+=burn; out.mins+=(d.activities||[]).reduce((s,a)=>s+(a.minutes||0),0); }
+  }
+  const n=out.days||1; out.avg={kcal:out.kcal/n,p:out.p/n,c:out.c/n,f:out.f/n};
+  out.avgSteps=out.steps/7; out.avgWater=out.water/7;
+  return out;
+}
+function cmp(a,b,goodDown){ if(!b) return ''; const d=a-b; if(Math.abs(d)<1) return ''; const pct=Math.round(d/b*100); const up=d>0;
+  return ` <span class="${(up===goodDown)?'up':'down'}" style="font-size:12px">${up?'▲':'▼'}${Math.abs(pct)}%</span>`; }
+function weekCard(bars){
+  const w=weekStats(0), pw=weekStats(7);
+  const wsAll=[...S.weights].sort((a,b)=>a.date.localeCompare(b.date));
+  const from=new Date(); from.setDate(from.getDate()-7);
+  const inWeek=wsAll.filter(x=>new Date(x.date+'T12:00')>=from), before=wsAll.filter(x=>new Date(x.date+'T12:00')<from).pop();
+  const wd = inWeek.length && (before||inWeek.length>1) ? inWeek[inWeek.length-1].kg-(before?before.kg:inWeek[0].kg) : null;
+  return `<div class="card"><div class="row between"><h2>📊 Отчёт за неделю</h2><span class="small muted">последние 7 дней</span></div>
+    ${bars}
+    <div class="kpi">
+      <div><small>Среднее за день</small><b>${r0(w.avg.kcal)} ккал${cmp(w.avg.kcal,pw.avg.kcal,true)}</b><small>Б ${r0(w.avg.p)} · Ж ${r0(w.avg.f)} · У ${r0(w.avg.c)} г</small></div>
+      <div><small>Дней в норме</small><b>${w.norm} из 7</b><small>записано дней: ${w.days}</small></div>
+      <div><small>Шаги в среднем</small><b>${r0(w.avgSteps).toLocaleString('ru-RU')}${cmp(w.avgSteps,pw.avgSteps,false)}</b><small>тренировки: ${r0(w.mins)} мин</small></div>
+      <div><small>Сожжено за неделю</small><b>${r0(w.burn).toLocaleString('ru-RU')} ккал</b><small>вода: ${fmt1(w.avgWater)} стак./день</small></div>
+    </div>
+    ${wd!=null?`<div class="small" style="margin-top:10px">Вес за неделю: <b style="color:${(S.profile.target&&S.profile.target>curWeight())?(wd>0?'var(--good)':'var(--warn)'):(wd<0?'var(--good)':wd>0?'var(--warn)':'var(--muted)')}">${sgn(wd)} кг</b></div>`:''}
+  </div>`;
+}
+
+/* =================== BODY MEASUREMENTS =================== */
+const MEAS=[['waist','Талия'],['hips','Бёдра'],['chest','Грудь'],['arm','Рука'],['thigh','Бедро']];
+function measureCard(){
+  const all=[...S.measures].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!all.length) return `<div class="card"><div class="row between"><h2>📏 Замеры тела</h2><button class="btn soft" data-meas style="padding:6px 12px">+ Записать</button></div><div class="small muted" style="margin-top:6px">Талия, бёдра, грудь… Иногда вес стоит, а сантиметры уходят — так прогресс видно лучше.</div></div>`;
+  const last=all[all.length-1], first=all[0];
+  return `<div class="card"><div class="row between"><h2>📏 Замеры тела</h2><button class="btn soft" data-meas style="padding:6px 12px">+ Записать</button></div>
+    <div class="small muted" style="margin-top:4px">${new Date(last.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}${all.length>1?` · изменения с ${new Date(first.date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}`:''}</div>
+    <div class="mgrid">${MEAS.map(([k,l])=>{ const v=last[k], d=v!=null&&first[k]!=null&&all.length>1?v-first[k]:null;
+      return `<div><small>${l}</small><b>${v!=null?fmt1(v):'—'}</b><small style="color:${d==null||Math.abs(d)<.05?'var(--muted)':d<0?'var(--good)':'var(--warn)'}">${d==null||Math.abs(d)<.05?'см':sgn(d)}</small></div>`; }).join('')}</div>
+    ${all.length>1?`<details style="margin-top:8px"><summary class="small muted" style="cursor:pointer">История (${all.length})</summary>${[...all].reverse().map(m=>`<div class="row between small" style="padding:6px 0;border-top:1px solid var(--line)"><span>${new Date(m.date+'T12:00').toLocaleDateString('ru-RU')}</span><span>${MEAS.map(([k])=>m[k]!=null?fmt1(m[k]):'—').join(' · ')} <button class="btn ghost" data-mdel="${m.date}" style="padding:0 0 0 8px;color:var(--warn)">✕</button></span></div>`).join('')}</details>`:''}
+  </div>`;
+}
+function openMeasure(){
+  const last=[...S.measures].sort((a,b)=>b.date.localeCompare(a.date))[0]||{}; const today=keyOf(new Date());
+  $('#measureBody').innerHTML=`<label class="f"><span>Дата</span><input type="date" id="mDate" value="${today}" max="${today}"></label>
+    <div class="grid2">${MEAS.map(([k,l])=>`<label class="f"><span>${l}, см</span><input type="number" data-m="${k}" step="0.1" min="10" max="300" inputmode="decimal" placeholder="${last[k]!=null?fmt1(last[k]):''}"></label>`).join('')}</div>
+    <p class="small muted" style="margin-top:0">Заполните то, что измерили. Измеряйте в одно и то же время, лучше утром.</p>
+    <button type="button" class="btn block" id="mSave">Сохранить</button>`;
+  $('#mSave').onclick=()=>{
+    const rec={date:$('#mDate').value||today}; let any=false;
+    document.querySelectorAll('[data-m]').forEach(i=>{ const v=parseFloat(i.value); if(v>0){ rec[i.dataset.m]=v; any=true; } });
+    if(!any) return toast('Введите хотя бы один замер');
+    S.measures=[...S.measures.filter(x=>x.date!==rec.date),rec]; save(); closeSheets(); haptic(15); renderProgress(); toast('📏 Замеры сохранены');
+  };
+  openSheet('measureSheet');
+}
+$('#view-progress').addEventListener('click',e=>{
+  if(e.target.closest('[data-meas]')) return openMeasure();
+  const md=e.target.closest('[data-mdel]'); if(md){ S.measures=S.measures.filter(x=>x.date!==md.dataset.mdel); save(); renderProgress(); }
+});
+
+/* =================== ACHIEVEMENTS =================== */
+function achList(){
+  const days=Object.entries(S.diary);
+  const foods=days.reduce((s,[,d])=>s+Object.values(d.meals||{}).reduce((a,m)=>a+m.length,0),0);
+  const g=goals(); let normDays=0, waterDays=0, waterRun=0, waterBest=0, maxSteps=0, acts=0;
+  const sorted=days.map(x=>x[0]).sort();
+  for(const k of sorted){ const d=S.diary[k], t=totals(k), budget=g.kcal+(S.settings.burnAdd!==false?dayBurn(k):0);
+    if(t.kcal>0 && t.kcal<=budget*1.05 && t.kcal>=budget*.7) normDays++;
+    if((d.water||0)>=g.water){ waterDays++; waterRun++; waterBest=Math.max(waterBest,waterRun); } else waterRun=0;
+    maxSteps=Math.max(maxSteps,d.steps||0); acts+=(d.activities||[]).length; }
+  const st=wStats(), losing=!st.target||st.target<(st.startKg||0);
+  const moved = st.all&&st.all.length ? (losing? st.startKg-st.cur : st.cur-st.startKg) : 0;
+  const sign=losing?'−':'+', best=Math.max(S.bestStreak||0,streak());
+  const reached = st.target && st.all.length && (losing? st.cur<=st.target : st.cur>=st.target);
+  return [
+    ['first','🍽️','Первая запись',foods>=1],['f100','📒','100 продуктов',foods>=100],
+    ['s3','🔥','3 дня подряд',best>=3],['s7','⚡','Неделя подряд',best>=7],['s30','👑','Месяц подряд',best>=30],
+    ['n1','🎯','День в норме',normDays>=1],['n7','🏹','7 дней в норме',normDays>=7],['n30','🥇','30 дней в норме',normDays>=30],
+    ['w1','💧','Норма воды',waterDays>=1],['w7','🌊','Вода 7 дней подряд',waterBest>=7],
+    ['wt','⚖️','Первое взвешивание',S.weights.length>=1],['k1','🌱',`${sign}1 кг`,moved>=1],['k3','🌿',`${sign}3 кг`,moved>=3],['k5','🌳',`${sign}5 кг`,moved>=5],['k10','🏔️',`${sign}10 кг`,moved>=10],['goal','🏆','Цель по весу',!!reached],
+    ['a1','🏃','Первая тренировка',acts>=1],['a10','💪','10 тренировок',acts>=10],['st10','👟','10 000 шагов',maxSteps>=10000],
+    ['rec','🍲','Своё блюдо',S.recipes.length>=1],['ms','📏','Первые замеры',S.measures.length>=1]];
+}
+let _achT, _newBadges=new Set();
+function checkAchievements(){
+  const list=achList(), init=!S.achInit; let fresh=[];
+  for(const [id,em,name,ok] of list){ if(ok && !S.achieved[id]){ S.achieved[id]=keyOf(new Date()); if(!init) fresh.push([em,name]); _newBadges.add(id); } }
+  if(init){ S.achInit=true; _newBadges.clear(); }
+  if(init||fresh.length){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+  fresh.forEach(([em,name],i)=>setTimeout(()=>{ toast(`🏅 Достижение: ${em} ${name}`); haptic(40); },400+i*2400));
+}
+function badgesCard(){
+  const list=achList(), got=list.filter(a=>S.achieved[a[0]]).length;
+  const h=`<div class="card"><div class="row between"><h2>🏅 Достижения</h2><span class="small muted">${got} из ${list.length}</span></div>
+    <div class="badges" style="margin-top:10px">${list.map(([id,em,name])=>`<div class="badge ${S.achieved[id]?'on':'off'} ${_newBadges.has(id)?'new':''}"><span>${em}</span>${name}</div>`).join('')}</div></div>`;
+  _newBadges.clear(); return h;
+}
+
+/* =================== REMINDERS =================== */
+function syncReminders(){
+  if(!NATIVE || !window.PorcijaNative.setReminders) return;
+  try{ window.PorcijaNative.setReminders(JSON.stringify(S.reminders.map(r=>({id:r.id,time:r.time,on:!!r.on,title:'Порция · '+r.label,text:r.text})))); }catch(e){}
+}
+function remindersCard(){
+  return `<div class="card" id="remCard"><h3>🔔 Напоминания</h3>
+    ${NATIVE?'':'<p class="small muted" style="margin-top:0">Напоминания работают в приложении на Android.</p>'}
+    ${S.reminders.map(r=>`<div class="rem"><span>${esc(r.label)}</span><input type="time" data-rem-time="${r.id}" value="${r.time}"><label class="switch"><input type="checkbox" data-rem-on="${r.id}" ${r.on?'checked':''}></label></div>`).join('')}
+    ${NATIVE?'<button type="button" class="btn ghost" id="remTest">Показать пример уведомления</button>':''}
+  </div>`;
+}
+
 /* ---------- colour picker ---------- */
 let pkTarget='accent', pk={h:0,s:0,v:0};
 function pkKey(){ const dark=document.documentElement.dataset.theme==='dark'; return pkTarget==='accent'?'accentHex':pkTarget==='bg'?(dark?'bgDark':'bgLight'):(dark?'cardDark':'cardLight'); }
@@ -1085,6 +1512,10 @@ $('#view-profile').addEventListener('input',e=>{
 });
 $('#view-profile').addEventListener('change',e=>{
   const id=e.target.id;
+  if(id==='burnAddIn'){ S.settings.burnAdd=e.target.checked; save(); }
+  const rt=e.target.dataset.remTime, ro=e.target.dataset.remOn;
+  if(rt){ const r=S.reminders.find(x=>x.id==rt); if(r){ r.time=e.target.value||r.time; save(); syncReminders(); } }
+  if(ro){ const r=S.reminders.find(x=>x.id==ro); if(r){ r.on=e.target.checked; save(); syncReminders(); if(r.on) toast(`🔔 ${r.label} в ${r.time}`); } }
   if(id==='tintIn'){ S.settings.tint=e.target.checked; save(); applyTheme(); }
   if(id==='amoledIn'){ S.settings.amoled=e.target.checked; save(); applyTheme(); if(e.target.checked && document.documentElement.dataset.theme!=='dark') toast('Работает в тёмной теме'); }
   if(id==='animIn'){ S.settings.anim=e.target.checked; save(); applyTheme(); }
@@ -1103,7 +1534,9 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopScan(
 
 applyTheme();
 const _newStreak=recordVisit();
+try{ checkAchievements(); }catch(e){}
 render(true);
+syncSteps(); syncReminders();
 if(_newStreak>1 && [3,7,14,21,30,50,75,100,150,200,365].includes(_newStreak)) setTimeout(()=>{ toast(`🔥 ${_newStreak} ${daysWord(_newStreak)} подряд! Так держать!`); haptic(30); },700);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden && recordVisit()){ if(tab==='diary') renderDiary(); } });
 if(!NATIVE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
