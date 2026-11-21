@@ -189,6 +189,11 @@ public class MainActivity extends ComponentActivity {
         }
 
         @JavascriptInterface
+        public String healthLastError() {
+            return health.getLastError();
+        }
+
+        @JavascriptInterface
         public String healthAvailability() {
             return health.availability();
         }

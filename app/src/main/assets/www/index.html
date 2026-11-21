@@ -1315,7 +1315,7 @@ function openSteps(){
       <div class="row" style="align-items:flex-start"><div style="font-size:30px">⌚</div><div style="flex:1"><b>${on?'Браслет подключён':'Шаги с браслета или телефона'}</b>
       <div class="small muted" style="margin-top:3px">${on?'Шаги автоматически берутся из Health Connect каждый раз, когда вы открываете приложение.':'Через Health Connect: туда передают шаги Mi Fitness, Zepp Life, Samsung Health, Fitbit, Garmin Connect, Google Fit и другие приложения браслетов.'}</div></div></div>
       ${avail==='update_required'?'<button type="button" class="btn block" id="hcStore" style="margin-top:10px">Установить Health Connect</button>':avail==='unsupported'?'<p class="small" style="color:var(--warn)">На этом телефоне Health Connect недоступен (нужен Android 9 или новее).</p>':
-        on?`<div class="grid2" style="margin-top:10px"><button type="button" class="btn soft" id="hcSync">🔄 Обновить</button><button type="button" class="btn ghost" id="hcOff">Отключить</button></div>`:'<button type="button" class="btn block" id="hcOn" style="margin-top:10px">Подключить браслет</button>'}
+        on?`<div class="small muted" id="hcInfo" style="margin-top:8px">${esc(_stepsInfo||'Проверяю…')}</div><div class="grid2" style="margin-top:10px"><button type="button" class="btn soft" id="hcSync">🔄 Обновить</button><button type="button" class="btn ghost" id="hcOff">Отключить</button></div>`:'<button type="button" class="btn block" id="hcOn" style="margin-top:10px">Подключить браслет</button>'}
     </div>`:''}
     <label class="f"><span>Шагов за ${keyOf(cur)===keyOf(new Date())?'сегодня':cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</span><input type="number" id="stIn" min="0" step="1" value="${d.steps||''}" inputmode="numeric" placeholder="например, 8000"></label>
     <div class="small muted" id="stK" style="margin:-4px 0 12px"></div>
@@ -1329,13 +1329,18 @@ function openSteps(){
   const hoff=$('#hcOff'); if(hoff) hoff.onclick=()=>{ S.settings.healthOn=false; save(); openSteps(); toast('Браслет отключён'); };
   const hst=$('#hcStore'); if(hst) hst.onclick=()=>window.PorcijaNative.openHealthStore();
   openSheet('stepsSheet');
+  if(on) syncSteps(false);
 }
+let _stepsLoud=false, _stepsInfo='';
 function syncSteps(loud){
   if(!NATIVE || !S.settings.healthOn || !window.PorcijaNative.readSteps) return;
+  _stepsLoud=!!loud;
   const keys=new Set([keyOf(new Date()), keyOf(cur)]);
   keys.forEach(k=>{ try{ window.PorcijaNative.readSteps(k); }catch(e){} });
   if(loud) toast('Обновляю шаги…');
 }
+// while the app is open, check for new steps every minute (Samsung Health sends them to Health Connect with a delay)
+setInterval(()=>{ if(!document.hidden) syncSteps(false); }, 60000);
 window.onHealthStatus = st => {
   if(st==='granted'){ S.settings.healthOn=true; save(); toast('⌚ Подключено! Загружаю шаги'); syncSteps(); if($('#stepsSheet').classList.contains('open')) openSteps(); }
   else if(st==='denied') toast('Доступ к шагам не разрешён');
@@ -1344,6 +1349,17 @@ window.onHealthStatus = st => {
   else toast('Не получилось подключиться');
 };
 window.onSteps = (k, st, n) => {
+  const today = k===keyOf(new Date());
+  if(today){
+    const t=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    if(st==='ok') _stepsInfo = n>0 ? `Обновлено в ${t}: ${n.toLocaleString('ru-RU')} шагов` : `Обновлено в ${t}: в Health Connect пока 0 шагов за сегодня. Откройте Samsung Health, чтобы он передал данные, и нажмите «Обновить».`;
+    else if(st==='error'){ let er=''; try{ er=window.PorcijaNative.healthLastError(); }catch(e){} _stepsInfo=`Ошибка чтения шагов (${t}). ${er}`; }
+    else if(st==='no_permission') _stepsInfo='Нет разрешения на чтение шагов — нажмите «Подключить браслет».';
+    else _stepsInfo='Health Connect недоступен.';
+    const box=$('#hcInfo'); if(box) box.textContent=_stepsInfo;
+    if(_stepsLoud){ _stepsLoud=false; toast(st==='ok'?(n>0?`👣 ${n.toLocaleString('ru-RU')} шагов`:'В Health Connect пока 0 шагов'):st==='error'?'Не удалось прочитать шаги':'Нет доступа к шагам'); }
+    if(st==='ok' && $('#stIn') && document.activeElement!==$('#stIn') && n>0) $('#stIn').value=n;
+  }
   if(st==='ok'){
     const d=day(k);
     if(d.stepsSrc!=='manual' || n>(d.steps||0)){ const changed=d.steps!==n; d.steps=n; d.stepsSrc='hc'; if(changed){ save(); if(tab==='diary') renderDiary(); } }
