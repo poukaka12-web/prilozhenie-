@@ -95,9 +95,36 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .res img,.res .ph{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--line);flex:none}
 .res .t{flex:1;min-width:0}
 .res .t .nm{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.video-wrap{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.video-wrap{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/10;max-height:240px;width:100%}
 .video-wrap video{width:100%;height:100%;object-fit:cover}
-.video-wrap .aim{position:absolute;left:12%;right:12%;top:38%;bottom:38%;border:2px solid #2dd4bf;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.video-wrap .aim{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.38)}
+.video-wrap .laser{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:laser 1.6s ease-in-out infinite alternate}
+@keyframes laser{from{transform:translateY(-28px)}to{transform:translateY(28px)}}
+.video-wrap .vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;text-align:center;padding:20px}
+.streakbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,#f97316 14%,var(--card));cursor:pointer}
+.streakbar b{font-size:17px}
+.fire{display:inline-block;animation:flicker 1.8s ease-in-out infinite}
+@keyframes flicker{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg)}}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.cal div{aspect-ratio:1;border-radius:8px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.cal div.on{background:linear-gradient(135deg,#fb923c,#ef4444);color:#fff;font-weight:600}
+.cal div.today{outline:2px solid var(--ink);outline-offset:1px}
+.cal .wd{background:none;aspect-ratio:auto;font-size:11px}
+.mmac{font-size:12px;color:var(--muted);margin:-2px 0 4px}
+.mmac b{font-weight:600}
+/* color picker */
+.picker{margin-top:6px}
+.sv{position:relative;height:170px;border-radius:14px;touch-action:none;cursor:crosshair;overflow:hidden}
+.sv::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff,rgba(255,255,255,0))}
+.sv::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000,rgba(0,0,0,0))}
+.sv .knob{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.4);z-index:2;pointer-events:none}
+.pk-row{display:grid;grid-template-columns:22px 1fr 46px;align-items:center;gap:8px;margin-top:8px}
+.pk-row span{font-size:12px;font-weight:700;color:var(--muted)}
+.pk-row output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+input[type=range].plain::-webkit-slider-runnable-track{background:var(--trk,var(--line))}
+.pk-prev{display:flex;align-items:center;gap:10px;margin-top:10px}
+.pk-prev i{width:44px;height:44px;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(128,128,128,.35);flex:none}
+.pk-prev input{font-family:ui-monospace,monospace;text-transform:uppercase}
 .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:12px 0}
 .stat div{background:var(--card);border-radius:12px;padding:8px 4px}
 .stat b{display:block;font-size:17px}
@@ -201,13 +228,11 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
       <p class="small muted">Данные: Open Food Facts — открытая база продуктов (ODbL).</p>
     </div>
     <div id="pane-scan" class="hidden">
-      <button class="btn block hidden" id="nativeScanBtn" style="padding:16px;font-size:16px;margin-bottom:8px">📷 Открыть камеру</button>
-      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted></video><div class="aim"></div></div>
-      <p class="small muted" id="scanMsg">Наведите камеру на штрихкод.</p>
-      <div class="grid2">
-        <label class="btn soft" style="text-align:center">📷 Фото штрихкода<input type="file" accept="image/*" capture="environment" id="photoIn" hidden></label>
-        <form id="codeForm" class="row"><input type="text" inputmode="numeric" id="codeIn" placeholder="Ввести цифры"><button class="btn">OK</button></form>
-      </div>
+      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div><div class="vmsg hidden" id="vmsg"></div></div>
+      <p class="small muted" id="scanMsg" style="text-align:center;margin:8px 0">Наведите камеру на штрихкод</p>
+      <label class="btn block" style="display:block;text-align:center;padding:14px;font-size:15px">🖼️ Добавить фото штрихкода<input type="file" accept="image/*" id="photoIn" hidden></label>
+      <form id="codeForm" class="row" style="margin-top:10px"><input type="text" inputmode="numeric" id="codeIn" placeholder="или введите цифры штрихкода"><button class="btn soft">Найти</button></form>
+      <button class="btn ghost block hidden" id="nativeScanBtn" style="margin-top:4px">Открыть полноэкранный сканер</button>
     </div>
     <div id="pane-recent" class="hidden"></div>
     <div id="pane-custom" class="hidden"></div>
@@ -256,7 +281,8 @@ const KEY = 'porcija.v1';
 /* ---------- storage ---------- */
 const defaults = () => ({
   profile:{sex:'f',age:30,height:168,weight:65,activity:1.375,goal:'maintain',rate:0.5,target:null},
-  settings:{theme:'auto',hue:172,sat:80,amoled:false,tint:true,anim:true,haptic:true},
+  settings:{theme:'auto',hue:172,sat:80,amoled:false,tint:true,anim:true,haptic:true,accentHex:null,bgLight:null,bgDark:null,cardLight:null,cardDark:null},
+  visits:[], bestStreak:0,
   goals:{kcal:null,pPct:25,cPct:45,fPct:30,water:8},
   diary:{}, weights:[], recents:[], custom:[], cache:{}
 });
@@ -269,6 +295,21 @@ const save = () => {
   // automatic backup file outside the app (survives uninstalling) — Android app only
   if(window.PorcijaNative && window.PorcijaNative.autoBackup && hasData()){ clearTimeout(_bk); _bk=setTimeout(()=>{ try{ window.PorcijaNative.autoBackup(JSON.stringify(S)); }catch(e){} },2500); }
 };
+function recordVisit(){
+  const k=keyOf(new Date());
+  if(!Array.isArray(S.visits)) S.visits=[];
+  if(S.visits.includes(k)) return 0;
+  S.visits.push(k); S.visits=S.visits.slice(-500);
+  const st=streak(); if(st>(S.bestStreak||0)) S.bestStreak=st;
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  return st;
+}
+function streak(){
+  const set=new Set(S.visits||[]); let n=0; const d=new Date();
+  while(set.has(keyOf(d))){ n++; d.setDate(d.getDate()-1); }
+  return n;
+}
+function daysWord(n){ const a=n%10,b=n%100; return a===1&&b!==11?'день':a>=2&&a<=4&&(b<12||b>14)?'дня':'дней'; }
 function hasData(){ return S.weights.length>0 || S.custom.length>0 || Object.values(S.diary).some(d=>d.water>0||Object.values(d.meals).some(m=>m.length)); }
 
 /* ---------- theme ---------- */
@@ -278,7 +319,32 @@ function systemDark(){
 }
 const PRESETS=[['Бирюза',172,80],['Изумруд',152,65],['Синий',217,78],['Индиго',240,60],['Фиолет',268,62],['Розовый',330,72],['Коралл',8,78],['Оранж',28,90],['Янтарь',42,92],['Графит',210,12]];
 function hslHex(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l), f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)); return '#'+[f(0),f(8),f(4)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join(''); }
+/* colour helpers */
+const hexRgb=h=>{ h=(h||'#000').replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); const n=parseInt(h,16)||0; return [n>>16&255,n>>8&255,n&255]; };
+const rgbHex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+function rgbHsv(r,g,b){ r/=255;g/=255;b/=255; const mx=Math.max(r,g,b), mn=Math.min(r,g,b), d=mx-mn; let h=0;
+  if(d){ h = mx===r?((g-b)/d)%6 : mx===g?(b-r)/d+2 : (r-g)/d+4; h*=60; if(h<0) h+=360; } return [h, mx?d/mx:0, mx]; }
+function hsvRgb(h,s,v){ const f=n=>{ const k=(n+h/60)%6; return v-v*s*Math.max(0,Math.min(k,4-k,1)); }; return [f(5)*255,f(3)*255,f(1)*255]; }
+function lum(hex){ const c=hexRgb(hex).map(v=>{ v/=255; return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4); }); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+function mixHex(a,b,t){ const A=hexRgb(a),B=hexRgb(b); return rgbHex(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t); }
+function shade(hex,amt){ return amt>0?mixHex(hex,'#ffffff',amt):mixHex(hex,'#000000',-amt); }
 function palette(dark){
+  const base=basePalette(dark), st=S.settings;
+  const bgC = dark?st.bgDark:st.bgLight, cardC = dark?st.cardDark:st.cardLight;
+  if(bgC || cardC){
+    const bg = bgC || base['--bg'];
+    const darkBg = lum(bg) < .18;
+    const card = cardC || (bgC ? (darkBg ? shade(bg,.07) : (lum(bg)>.85 ? mixHex(bg,'#ffffff',.75) : shade(bg,.12))) : base['--card']);
+    const ink = lum(card) < .18 ? '#eef2f1' : '#141a19';
+    Object.assign(base,{'--bg':bg,'--card':card,'--ink':ink,'--muted':mixHex(ink,card,.42),'--line':mixHex(ink,card,.85)});
+  }
+  if(st.accentHex){
+    const a=st.accentHex;
+    Object.assign(base,{'--accent':a,'--accent2':mixHex(a,base['--card'],.25),'--on-accent': lum(a)>.42?'#111111':'#ffffff'});
+  }
+  return base;
+}
+function basePalette(dark){
   const {hue:h,sat:sRaw,amoled,tint}=S.settings, s=sRaw, ts=tint?Math.min(s,30):0; // background tint strength
   if(!dark) return {
     '--bg':hslHex(h,ts*.5,96), '--card':'#ffffff', '--ink':hslHex(h,ts*.8,11), '--muted':hslHex(h,Math.min(ts,10),43), '--line':hslHex(h,ts*.4,89),
@@ -297,6 +363,7 @@ function applyTheme(){
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', bar);
   try{ window.PorcijaNative && window.PorcijaNative.setBars && window.PorcijaNative.setBars(bar, dark); }catch(e){}
   const tb=document.getElementById('themeTop'); if(tb) tb.textContent = dark?'☀️':'🌙';
+  try{ window.PorcijaNative && window.PorcijaNative.setBars && window.PorcijaNative.setBars(bar, lum(bar)<.18); }catch(e){}
 }
 applyTheme();
 try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(S.settings.theme==='auto') applyTheme(); }); }catch(e){}
@@ -394,6 +461,8 @@ function renderDiary(){
       <p class="small muted" style="margin:6px 0 10px">Данные можно вернуть из автокопии: <b>Загрузки → Porcija → porcija-autobackup.json</b></p>
       <div class="grid2"><label class="btn" style="text-align:center">Восстановить<input type="file" accept="application/json,.json,*/*" class="importAny" hidden></label><button class="btn soft" id="dismissRestore">Начать заново</button></div></div>`;
   }
+  const stc=streak();
+  h+=`<div class="streakbar" data-goto="progress" role="button"><span><span class="fire">🔥</span> <b>${stc}</b> ${daysWord(stc)} подряд</span><span class="small muted">рекорд ${Math.max(S.bestStreak||0,stc)} ›</span></div>`;
   h+=`<button class="btn block" id="scanBig" style="margin-bottom:12px;padding:14px;font-size:16px;display:flex;align-items:center;justify-content:center;gap:10px">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Сканировать штрихкод</button>
   <div class="card">
@@ -403,8 +472,10 @@ function renderDiary(){
       <div>${macroBar('Белки',t.p,g.p,'var(--p)')}${macroBar('Углеводы',t.c,g.c,'var(--c)')}${macroBar('Жиры',t.f,g.f,'var(--f)')}</div>
     </div></div>`;
   for(const [m,lbl] of MEALS){
-    const items=d.meals[m]; const kc=items.reduce((s,e)=>s+entryNut(e).kcal,0);
-    h+=`<div class="card meal"><div class="row between" style="margin-bottom:4px"><h2>${lbl}</h2><span class="muted">${r0(kc)} ккал</span></div>`;
+    const items=d.meals[m]; const mt={kcal:0,p:0,c:0,f:0};
+    for(const e of items){ const n=entryNut(e); mt.kcal+=n.kcal; mt.p+=n.p; mt.c+=n.c; mt.f+=n.f; }
+    h+=`<div class="card meal"><div class="row between" style="margin-bottom:4px"><h2>${lbl}</h2><span class="muted"><b style="color:var(--ink)">${r0(mt.kcal)}</b> ккал</span></div>
+      ${items.length?`<div class="mmac"><span style="color:var(--p)">●</span> Б <b>${r1(mt.p)}</b> &nbsp;<span style="color:var(--f)">●</span> Ж <b>${r1(mt.f)}</b> &nbsp;<span style="color:var(--c)">●</span> У <b>${r1(mt.c)}</b> г</div>`:''}`;
     for(const e of items){
       const n=entryNut(e);
       h+=`<div class="item${e.id===_flashId?' flash':''}" data-edit="${m}|${e.id}" role="button"><div style="min-width:0"><div class="nm">${esc(e.name)}</div><div class="meta">${esc(e.brand?e.brand+' · ':'')}${r0(e.grams)} г · Б ${r1(n.p)} · У ${r1(n.c)} · Ж ${r1(n.f)}</div></div><div class="kc">${r0(n.kcal)}</div></div>`;
@@ -438,8 +509,25 @@ function renderProgress(){
   const avg=days.reduce((s,x)=>s+x.kc,0)/7;
 
   $('#view-progress').innerHTML=`
+   ${streakCard()}
    ${weightCard()}
    <div class="card"><div class="row between"><h2>Калории за 7 дней</h2><span class="muted small">в среднем ${r0(avg)}</span></div>${bars}</div>`;
+}
+
+function streakCard(){
+  const n=streak(), best=Math.max(S.bestStreak||0,n), set=new Set(S.visits||[]);
+  const today=new Date(); today.setHours(12,0,0,0);
+  const start=new Date(today); start.setDate(start.getDate()-34); // 5 weeks
+  const shift=(start.getDay()+6)%7; start.setDate(start.getDate()-shift);
+  let cells=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(w=>`<div class="wd">${w}</div>`).join('');
+  for(const d=new Date(start); d<=today; d.setDate(d.getDate()+1)){
+    const k=keyOf(d); cells+=`<div class="${set.has(k)?'on':''} ${k===keyOf(today)?'today':''}">${d.getDate()}</div>`;
+  }
+  const total=(S.visits||[]).length;
+  return `<div class="card"><div class="row between"><h2>Серия</h2><span class="small muted">всего ${total} ${daysWord(total)}</span></div>
+    <div class="row" style="gap:16px;margin-top:8px"><div style="font-size:38px" class="fire">🔥</div>
+      <div><div style="font-size:28px;font-weight:800;line-height:1">${n} ${daysWord(n)}</div><div class="small muted">подряд · рекорд ${best} ${daysWord(best)}</div></div></div>
+    <div class="cal">${cells}</div></div>`;
 }
 
 /* ---------- weight-loss analytics ---------- */
@@ -539,7 +627,8 @@ function weightCard(){
   return `<div class="card"><div class="row between" style="margin-bottom:10px"><h2>Вес и прогресс</h2></div>${head}${prog}${stat}${seg}${chart}${form}${targetForm}${hist}</div>`;
 }
 
-function renderProfile(){
+function renderProfile(){ _renderProfile(); pkInit(); }
+function _renderProfile(){
   const p=S.profile, G=S.goals, auto=calcGoal();
   const opt=(v,cur,l)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`;
   $('#view-profile').innerHTML=`
@@ -574,9 +663,20 @@ function renderProfile(){
   <div class="card" id="appearance"><h3>Оформление</h3>
     <div class="seg" id="themeSeg">${[['auto','Как в системе'],['light','Светлая'],['dark','Тёмная']].map(([v,l])=>`<button type="button" data-theme-set="${v}" class="${S.settings.theme===v?'on':''}">${l}</button>`).join('')}</div>
     <div class="small muted" style="margin:4px 0 8px">Цвет акцента</div>
-    <div class="swatches">${PRESETS.map(([n,h,sa])=>`<button type="button" class="sw ${S.settings.hue===h&&S.settings.sat===sa?'on':''}" data-preset="${h},${sa}" title="${n}" aria-label="${n}" style="background:${hslHex(h,sa,document.documentElement.dataset.theme==='dark'?60:38)}"></button>`).join('')}</div>
-    <label class="f" style="margin-top:12px"><span>Свой оттенок</span><input type="range" id="hueIn" min="0" max="359" value="${S.settings.hue}"></label>
-    <label class="f"><span>Насыщенность</span><input type="range" id="satIn" min="5" max="95" value="${S.settings.sat}" style="filter:saturate(${S.settings.sat/80})"></label>
+    <div class="swatches">${PRESETS.map(([n,h,sa])=>`<button type="button" class="sw ${!S.settings.accentHex&&S.settings.hue===h&&S.settings.sat===sa?'on':''}" data-preset="${h},${sa}" title="${n}" aria-label="${n}" style="background:${hslHex(h,sa,document.documentElement.dataset.theme==='dark'?60:38)}"></button>`).join('')}</div>
+    <h3 style="margin:18px 0 8px">Палитра</h3>
+    <div class="seg" id="pkTarget">${[['accent','Акцент'],['bg','Фон'],['card','Карточки']].map(([v,l])=>`<button type="button" data-pk="${v}" class="${pkTarget===v?'on':''}">${l}</button>`).join('')}</div>
+    <div class="small muted" style="margin:-4px 0 8px">${pkTarget==='accent'?'Кнопки, иконки, кольцо калорий':`${pkTarget==='bg'?'Фон экрана':'Фон карточек'} для ${document.documentElement.dataset.theme==='dark'?'тёмной':'светлой'} темы`}</div>
+    <div class="picker" id="picker">
+      <div class="sv" id="pkSV"><div class="knob" id="pkKnob"></div></div>
+      <div class="pk-row"><span>Тон</span><input type="range" id="pkH" min="0" max="359"><output id="pkHo"></output></div>
+      <div class="pk-row"><span>Ярк</span><input type="range" class="plain" id="pkV" min="0" max="100"><output id="pkVo"></output></div>
+      <div class="pk-row"><span>Нас</span><input type="range" class="plain" id="pkS" min="0" max="100"><output id="pkSo"></output></div>
+      <div class="pk-row"><span style="color:#ef4444">R</span><input type="range" class="plain" id="pkR" min="0" max="255"><output id="pkRo"></output></div>
+      <div class="pk-row"><span style="color:#22c55e">G</span><input type="range" class="plain" id="pkG" min="0" max="255"><output id="pkGo"></output></div>
+      <div class="pk-row"><span style="color:#3b82f6">B</span><input type="range" class="plain" id="pkB" min="0" max="255"><output id="pkBo"></output></div>
+      <div class="pk-prev"><i id="pkPrev"></i><input type="text" id="pkHex" maxlength="7" spellcheck="false" autocomplete="off"><button type="button" class="btn soft" id="pkReset" style="flex:none">Авто</button></div>
+    </div>
     <label class="switch"><span>Окрашивать фон в цвет акцента</span><input type="checkbox" id="tintIn" ${S.settings.tint?'checked':''}></label>
     <label class="switch"><span>Чёрный фон в тёмной теме (AMOLED)</span><input type="checkbox" id="amoledIn" ${S.settings.amoled?'checked':''}></label>
     <label class="switch"><span>Анимации</span><input type="checkbox" id="animIn" ${S.settings.anim!==false?'checked':''}></label>
@@ -815,11 +915,13 @@ function onCode(code){
 }
 async function startScan(){
   if(scanning) return;
-  if(NATIVE){ $('#vwrap').classList.add('hidden'); $('#nativeScanBtn').classList.remove('hidden'); $('#scanMsg').textContent='Нажмите кнопку, чтобы открыть камеру.'; return; }
-  const msg=$('#scanMsg');
-  if(!window.isSecureContext){ msg.textContent='Камера работает только по HTTPS. Разместите приложение на https-сайте (см. инструкцию) или используйте «Фото штрихкода».'; return; }
-  if(!navigator.mediaDevices?.getUserMedia){ msg.textContent='Камера недоступна в этом браузере — используйте «Фото штрихкода» или ввод цифр.'; return; }
-  scanning=true; msg.textContent='Наведите камеру на штрихкод.';
+  if(NATIVE) $('#nativeScanBtn').classList.remove('hidden');
+  const msg=$('#scanMsg'), vm=$('#vmsg');
+  const fail=t=>{ vm.textContent=t; vm.classList.remove('hidden'); $('#vwrap .laser').classList.add('hidden'); };
+  vm.classList.add('hidden'); $('#vwrap .laser').classList.remove('hidden');
+  if(!window.isSecureContext){ fail('Камера работает только по HTTPS — добавьте фото штрихкода'); return; }
+  if(!navigator.mediaDevices?.getUserMedia){ fail('Камера недоступна — добавьте фото штрихкода'); return; }
+  scanning=true; msg.textContent='Наведите камеру на штрихкод';
   const v=$('#video');
   const det=await getDetector();
   try{
@@ -841,7 +943,7 @@ async function startScan(){
     }
   }catch(e){
     scanning=false;
-    msg.textContent = e && e.name==='NotAllowedError' ? 'Нет доступа к камере. Разрешите его в настройках браузера.' : 'Не удалось запустить камеру. Используйте «Фото штрихкода» или ввод цифр.';
+    fail(e && e.name==='NotAllowedError' ? 'Нет доступа к камере. Разрешите его в настройках телефона' : 'Не удалось запустить камеру');
   }
 }
 function stopScan(){
@@ -877,13 +979,13 @@ $('#fab').onclick=()=>openAdd();
 $('#themeTop').onclick=()=>{ const dark=document.documentElement.dataset.theme==='dark'; S.settings.theme = dark?'light':'dark'; save(); haptic(8);
   const b=$('#themeTop'); b.animate&&S.settings.anim!==false&&b.animate([{transform:'rotate(-90deg) scale(.6)'},{transform:'none'}],{duration:400,easing:'cubic-bezier(.2,1.25,.35,1)'});
   applyTheme(); if(tab==='profile') refreshAppearance(); };
-$('#scanTop').onclick=()=>{ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; openAdd(); };
-$('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; nativeScan(); };
+$('#scanTop').onclick=()=>{ addMode='scan'; openAdd(); };
+$('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; stopScan(); nativeScan(); };
 
 $('#view-diary').addEventListener('click',e=>{
   if(e.target.id==='dismissRestore'){ S.settings.restoreDismissed=true; save(); renderDiary(); return; }
   const go=e.target.closest('[data-goto]'); if(go){ tab=go.dataset.goto; render(true); window.scrollTo(0,0); return; }
-  if(e.target.closest('#scanBig')){ if(NATIVE){ activeMeal=guessMeal(); return nativeScan(); } addMode='scan'; return openAdd(); }
+  if(e.target.closest('#scanBig')){ addMode='scan'; return openAdd(); }
   const a=e.target.closest('[data-add]'); if(a) return openAdd(a.dataset.add);
   const w=e.target.closest('[data-water]');
   if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); haptic(10); renderDiary(); countUp(); const g=document.querySelector(`[data-water="${i}"]`); g&&g.classList.add('pop'); return; }
@@ -921,8 +1023,10 @@ $('#view-profile').addEventListener('submit',e=>{
 });
 $('#view-profile').addEventListener('click',e=>{
   const th=e.target.closest('[data-theme-set]'); if(th){ S.settings.theme=th.dataset.themeSet; save(); applyTheme(); refreshAppearance(); return; }
-  const pr=e.target.closest('[data-preset]'); if(pr){ const [h,sa]=pr.dataset.preset.split(',').map(Number); S.settings.hue=h; S.settings.sat=sa; save(); applyTheme(); haptic(8); refreshAppearance(); return; }
-  if(e.target.id==='resetTheme'){ const d=defaults().settings; Object.assign(S.settings,{hue:d.hue,sat:d.sat,amoled:d.amoled,tint:d.tint}); save(); applyTheme(); refreshAppearance(); toast('Оформление сброшено'); return; }
+  const pr=e.target.closest('[data-preset]'); if(pr){ const [h,sa]=pr.dataset.preset.split(',').map(Number); S.settings.hue=h; S.settings.sat=sa; S.settings.accentHex=null; save(); applyTheme(); haptic(8); refreshAppearance(); return; }
+  const pt=e.target.closest('[data-pk]'); if(pt){ pkTarget=pt.dataset.pk; refreshAppearance(); return; }
+  if(e.target.id==='pkReset'){ S.settings[pkKey()]=null; save(); applyTheme(); refreshAppearance(); toast('Цвет подбирается автоматически'); return; }
+  if(e.target.id==='resetTheme'){ const d=defaults().settings; Object.assign(S.settings,{hue:d.hue,sat:d.sat,amoled:d.amoled,tint:d.tint,accentHex:null,bgLight:null,bgDark:null,cardLight:null,cardDark:null}); save(); applyTheme(); refreshAppearance(); toast('Оформление сброшено'); return; }
   if(e.target.id==='exportBtn'){
     const data=JSON.stringify(S);
     if(NATIVE){ try{ window.PorcijaNative.saveFile('porcija-backup-'+keyOf(new Date())+'.json', data); }catch(err){ toast('Не удалось сохранить'); } return; }
@@ -935,16 +1039,52 @@ $('#view-profile').addEventListener('click',e=>{
     else{ b.dataset.sure=1; b.textContent='Нажмите ещё раз для подтверждения'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.sure; b.textContent='Удалить все данные'; } },3000); }
   }
 });
-function refreshAppearance(){ // re-render only the appearance card, keep scroll position
+function refreshAppearance(){ // re-render, keep scroll position
   const y=window.scrollY; renderProfile(); window.scrollTo(0,y);
 }
+/* ---------- colour picker ---------- */
+let pkTarget='accent', pk={h:0,s:0,v:0};
+function pkKey(){ const dark=document.documentElement.dataset.theme==='dark'; return pkTarget==='accent'?'accentHex':pkTarget==='bg'?(dark?'bgDark':'bgLight'):(dark?'cardDark':'cardLight'); }
+function pkCurrent(){ return S.settings[pkKey()] || getComputedStyle(document.documentElement).getPropertyValue(pkTarget==='accent'?'--accent':pkTarget==='bg'?'--bg':'--card').trim() || '#888888'; }
+function pkInit(){
+  if(!$('#picker')) return;
+  const [h,s,v]=rgbHsv(...hexRgb(pkCurrent())); pk={h, s, v}; pkSync(false);
+}
+function pkSync(apply=true, fromRGB=null){
+  const rgb = fromRGB || hsvRgb(pk.h,pk.s,pk.v), hex=rgbHex(...rgb), [r,g,b]=hexRgb(hex);
+  const set=(id,val,out)=>{ const el=$('#'+id); if(el && document.activeElement!==el) el.value=val; const o=$('#'+id+'o'); if(o) o.textContent=out??val; };
+  set('pkH',Math.round(pk.h),Math.round(pk.h)+'°'); set('pkS',Math.round(pk.s*100),Math.round(pk.s*100)+'%'); set('pkV',Math.round(pk.v*100),Math.round(pk.v*100)+'%');
+  set('pkR',r); set('pkG',g); set('pkB',b);
+  const pure=rgbHex(...hsvRgb(pk.h,1,1));
+  $('#pkSV').style.background=pure;
+  $('#pkKnob').style.left=(pk.s*100)+'%'; $('#pkKnob').style.top=((1-pk.v)*100)+'%'; $('#pkKnob').style.background=hex;
+  $('#pkV').style.setProperty('--trk',`linear-gradient(90deg,#000,${rgbHex(...hsvRgb(pk.h,pk.s,1))})`);
+  $('#pkS').style.setProperty('--trk',`linear-gradient(90deg,${rgbHex(...hsvRgb(pk.h,0,pk.v))},${rgbHex(...hsvRgb(pk.h,1,pk.v))})`);
+  $('#pkR').style.setProperty('--trk',`linear-gradient(90deg,${rgbHex(0,g,b)},${rgbHex(255,g,b)})`);
+  $('#pkG').style.setProperty('--trk',`linear-gradient(90deg,${rgbHex(r,0,b)},${rgbHex(r,255,b)})`);
+  $('#pkB').style.setProperty('--trk',`linear-gradient(90deg,${rgbHex(r,g,0)},${rgbHex(r,g,255)})`);
+  $('#pkPrev').style.background=hex; const hx=$('#pkHex'); if(document.activeElement!==hx) hx.value=hex.toUpperCase();
+  if(apply){ S.settings[pkKey()]=hex; applyTheme(); }
+}
+let _pkSave; const pkCommit=()=>{ clearTimeout(_pkSave); _pkSave=setTimeout(save,300); };
+$('#view-profile').addEventListener('pointerdown',e=>{
+  const sv=e.target.closest('#pkSV'); if(!sv) return;
+  e.preventDefault(); sv.setPointerCapture(e.pointerId);
+  const move=ev=>{ const r=sv.getBoundingClientRect(); pk.s=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width)); pk.v=Math.max(0,Math.min(1,1-(ev.clientY-r.top)/r.height)); pkSync(); };
+  move(e); sv.onpointermove=move; sv.onpointerup=sv.onpointercancel=()=>{ sv.onpointermove=null; pkCommit(); };
+});
 $('#view-profile').addEventListener('input',e=>{
-  if(e.target.id==='hueIn'){ S.settings.hue=+e.target.value; if(S.settings.sat<20) S.settings.sat=75; applyTheme(); }
-  if(e.target.id==='satIn'){ S.settings.sat=+e.target.value; e.target.style.filter=`saturate(${S.settings.sat/80})`; applyTheme(); }
+  const id=e.target.id, v=+e.target.value;
+  if(id==='pkH'){ pk.h=v; pkSync(); }
+  else if(id==='pkS'){ pk.s=v/100; pkSync(); }
+  else if(id==='pkV'){ pk.v=v/100; pkSync(); }
+  else if(id==='pkR'||id==='pkG'||id==='pkB'){ const rgb=[+$('#pkR').value,+$('#pkG').value,+$('#pkB').value]; [pk.h,pk.s,pk.v]=rgbHsv(...rgb).map((x,i)=>i===0&&rgbHsv(...rgb)[1]===0?pk.h:x); pkSync(true,rgb); }
+  else if(id==='pkHex'){ const t=e.target.value.trim(); if(/^#?[0-9a-f]{6}$/i.test(t)){ const rgb=hexRgb(t); const hsv=rgbHsv(...rgb); pk={h:hsv[1]?hsv[0]:pk.h,s:hsv[1],v:hsv[2]}; pkSync(true,rgb); } }
+  else return;
+  pkCommit();
 });
 $('#view-profile').addEventListener('change',e=>{
   const id=e.target.id;
-  if(id==='hueIn'||id==='satIn'){ save(); refreshAppearance(); }
   if(id==='tintIn'){ S.settings.tint=e.target.checked; save(); applyTheme(); }
   if(id==='amoledIn'){ S.settings.amoled=e.target.checked; save(); applyTheme(); if(e.target.checked && document.documentElement.dataset.theme!=='dark') toast('Работает в тёмной теме'); }
   if(id==='animIn'){ S.settings.anim=e.target.checked; save(); applyTheme(); }
@@ -962,7 +1102,10 @@ document.addEventListener('change',e=>{
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) stopScan(); else if($('#addSheet').classList.contains('open')&&addMode==='scan') startScan(); });
 
 applyTheme();
+const _newStreak=recordVisit();
 render(true);
+if(_newStreak>1 && [3,7,14,21,30,50,75,100,150,200,365].includes(_newStreak)) setTimeout(()=>{ toast(`🔥 ${_newStreak} ${daysWord(_newStreak)} подряд! Так держать!`); haptic(30); },700);
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden && recordVisit()){ if(tab==='diary') renderDiary(); } });
 if(!NATIVE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
