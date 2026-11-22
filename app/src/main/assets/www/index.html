@@ -1370,7 +1370,7 @@ function openSteps(){
       <div class="row" style="align-items:flex-start"><div style="font-size:30px">⌚</div><div style="flex:1"><b>${on?'Браслет подключён':'Шаги с браслета или телефона'}</b>
       <div class="small muted" style="margin-top:3px">${on?'Шаги автоматически берутся из Health Connect каждый раз, когда вы открываете приложение.':'Через Health Connect: туда передают шаги Mi Fitness, Zepp Life, Samsung Health, Fitbit, Garmin Connect, Google Fit и другие приложения браслетов.'}</div></div></div>
       ${avail==='update_required'?'<button type="button" class="btn block" id="hcStore" style="margin-top:10px">Установить Health Connect</button>':avail==='unsupported'?'<p class="small" style="color:var(--warn)">На этом телефоне Health Connect недоступен (нужен Android 9 или новее).</p>':
-        on?`<div class="small muted" id="hcInfo" style="margin-top:8px">${esc(_stepsInfo||'Проверяю…')}</div><div class="grid2" style="margin-top:10px"><button type="button" class="btn soft" id="hcSync">🔄 Обновить</button><button type="button" class="btn ghost" id="hcOff">Отключить</button></div>`:'<button type="button" class="btn block" id="hcOn" style="margin-top:10px">Подключить браслет</button>'}
+        on?`<div class="small muted" id="hcInfo" style="margin-top:8px">${esc(_stepsInfo||'Проверяю…')}</div><div id="hcSources" style="margin-top:10px"></div><div class="grid2" style="margin-top:10px"><button type="button" class="btn soft" id="hcSync">🔄 Обновить</button><button type="button" class="btn ghost" id="hcOff">Отключить</button></div>`:'<button type="button" class="btn block" id="hcOn" style="margin-top:10px">Подключить браслет</button>'}
     </div>`:''}
     <label class="f"><span>Шагов за ${keyOf(cur)===keyOf(new Date())?'сегодня':cur.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</span><input type="number" id="stIn" min="0" step="1" value="${d.steps||''}" inputmode="numeric" placeholder="например, 8000"></label>
     <div class="small muted" id="stK" style="margin:-4px 0 12px"></div>
@@ -1384,14 +1384,34 @@ function openSteps(){
   const hoff=$('#hcOff'); if(hoff) hoff.onclick=()=>{ S.settings.healthOn=false; save(); openSteps(); toast('Браслет отключён'); };
   const hst=$('#hcStore'); if(hst) hst.onclick=()=>window.PorcijaNative.openHealthStore();
   openSheet('stepsSheet');
-  if(on) syncSteps(false);
+  if(on){ syncSteps(false); try{ window.PorcijaNative.stepSources && window.PorcijaNative.stepSources(keyOf(new Date())); }catch(e){} }
 }
+const STEP_APPS={'com.sec.android.app.shealth':'Samsung Health','com.xiaomi.wearable':'Mi Fitness','com.mi.health':'Mi Fitness','com.xiaomi.hm.health':'Zepp Life','com.huami.watch.hmwatchmanager':'Zepp',
+  'com.google.android.apps.fitness':'Google Fit','com.fitbit.FitbitMobile':'Fitbit','com.garmin.android.apps.connectmobile':'Garmin Connect','com.huawei.health':'Huawei Health',
+  'android':'Телефон','com.google.android.apps.healthdata':'Телефон (Health Connect)','com.google.android.healthconnect.controller':'Телефон (Health Connect)'};
+const appLabel=(pkg,l)=>STEP_APPS[pkg]||l||pkg;
+window.onStepSources = (k, st, data) => {
+  const box=$('#hcSources'); if(!box) return;
+  if(st!=='ok'){ box.innerHTML=''; return; }
+  const list=Object.entries(data||{}).map(([pkg,v])=>({pkg,label:appLabel(pkg,v.label),steps:v.steps})).sort((a,b)=>b.steps-a.steps);
+  // first time: prefer Samsung Health (it already merges watch + phone without double counting)
+  if(!S.settings.stepsSourceChosen && list.some(x=>x.pkg==='com.sec.android.app.shealth')){ S.settings.stepsSource='com.sec.android.app.shealth'; S.settings.stepsSourceChosen=true; save(); syncSteps(false); }
+  const cur=S.settings.stepsSource||'';
+  const row=(val,title,sub)=>`<label class="row" style="padding:8px 0;border-top:1px solid var(--line);cursor:pointer;justify-content:flex-start;text-align:left"><input type="radio" name="stSrc" value="${esc(val)}" ${cur===val?'checked':''} style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent)"><span style="flex:1;text-align:left">${title}</span><b>${sub}</b></label>`;
+  box.innerHTML=`<div class="small" style="font-weight:600;margin-bottom:4px">Откуда брать шаги:</div>`
+    + row('','Все источники (как решит Health Connect)','')
+    + list.map(x=>row(x.pkg,esc(x.label),x.steps.toLocaleString('ru-RU'))).join('')
+    + (list.length?'':'<div class="small muted">За сегодня ни одно приложение ещё не записало шаги в Health Connect.</div>')
+    + `<div class="small muted" style="margin-top:6px">Выберите приложение часов — тогда шаги совпадут с часами.</div>`;
+  box.onchange=e=>{ if(e.target.name==='stSrc'){ S.settings.stepsSource=e.target.value; S.settings.stepsSourceChosen=true; const d=day(keyOf(new Date())); if(d.stepsSrc==='manual') d.stepsSrc=''; save(); haptic(8); syncSteps(true); } };
+};
 let _stepsLoud=false, _stepsInfo='';
 function syncSteps(loud){
-  if(!NATIVE || !S.settings.healthOn || !window.PorcijaNative.readSteps) return;
+  if(!NATIVE || !S.settings.healthOn || !(window.PorcijaNative.readSteps||window.PorcijaNative.readStepsFrom)) return;
   _stepsLoud=!!loud;
   const keys=new Set([keyOf(new Date()), keyOf(cur)]);
-  keys.forEach(k=>{ try{ window.PorcijaNative.readSteps(k); }catch(e){} });
+  const src=S.settings.stepsSource||'';
+  keys.forEach(k=>{ try{ if(window.PorcijaNative.readStepsFrom) window.PorcijaNative.readStepsFrom(k,src); else window.PorcijaNative.readSteps(k); }catch(e){} });
   if(loud) toast('Обновляю шаги…');
 }
 // while the app is open, check for new steps every minute (Samsung Health sends them to Health Connect with a delay)
@@ -1417,7 +1437,7 @@ window.onSteps = (k, st, n) => {
   }
   if(st==='ok'){
     const d=day(k);
-    if(d.stepsSrc!=='manual' || n>(d.steps||0)){ const changed=d.steps!==n; d.steps=n; d.stepsSrc='hc'; if(changed){ save(); if(tab==='diary') renderDiary(); } }
+    if(d.stepsSrc!=='manual'){ const changed=d.steps!==n; d.steps=n; d.stepsSrc='hc'; if(changed){ save(); if(tab==='diary') renderDiary(); } }
   } else if(st==='no_permission'){ S.settings.healthOn=false; save(); }
 };
 window.porcijaResume = () => { if(recordVisit() && tab==='diary') renderDiary(); syncSteps(); };

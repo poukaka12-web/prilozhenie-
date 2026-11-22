@@ -188,6 +188,18 @@ public class MainActivity extends ComponentActivity {
             health.connect((status, steps) -> js("window.onHealthStatus && window.onHealthStatus(" + JSONObject.quote(status) + ")"));
         }
 
+        /** Steps from one source app (package) or all ("" ). Answer goes to window.onSteps(day, status, steps). */
+        @JavascriptInterface
+        public void readStepsFrom(String day, String source) {
+            health.readStepsFrom(day, source == null ? "" : source, (status, steps) -> js("window.onSteps && window.onSteps(" + JSONObject.quote(day) + "," + JSONObject.quote(status) + "," + steps + ")"));
+        }
+
+        /** Steps per source app. Answer goes to window.onStepSources(day, status, json). */
+        @JavascriptInterface
+        public void stepSources(String day) {
+            health.readSources(day, (status, json) -> js("window.onStepSources && window.onStepSources(" + JSONObject.quote(day) + "," + JSONObject.quote(status) + "," + json + ")"));
+        }
+
         @JavascriptInterface
         public String healthLastError() {
             return health.getLastError();
