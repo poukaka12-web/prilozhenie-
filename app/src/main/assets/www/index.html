@@ -100,6 +100,11 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .video-wrap .aim{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.38)}
 .video-wrap .laser{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:laser 1.6s ease-in-out infinite alternate}
 @keyframes laser{from{transform:translateY(-28px)}to{transform:translateY(28px)}}
+.video-wrap .torch{position:absolute;right:10px;top:10px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);font-size:20px;z-index:3}
+.video-wrap .torch.on{background:#fde047}
+.video-wrap .focusring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #fff;border-radius:50%;pointer-events:none;animation:focusIn .6s var(--ease) forwards}
+@keyframes focusIn{from{transform:scale(1.6);opacity:0}50%{opacity:1}to{transform:scale(1);opacity:0}}
+.video-wrap video{transition:transform .3s}
 .video-wrap .vmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;text-align:center;padding:20px}
 .streakbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,#f97316 14%,var(--card));cursor:pointer}
 .streakbar b{font-size:17px}
@@ -260,7 +265,7 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
       <p class="small muted">Данные: Open Food Facts — открытая база продуктов (ODbL).</p>
     </div>
     <div id="pane-scan" class="hidden">
-      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div><div class="vmsg hidden" id="vmsg"></div></div>
+      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div><div class="focusring hidden" id="focusRing"></div><button type="button" class="torch hidden" id="torchBtn" aria-label="Фонарик">🔦</button><div class="vmsg hidden" id="vmsg"></div></div>
       <p class="small muted" id="scanMsg" style="text-align:center;margin:8px 0">Наведите камеру на штрихкод</p>
       <label class="btn block" style="display:block;text-align:center;padding:14px;font-size:15px">🖼️ Добавить фото штрихкода<input type="file" accept="image/*" id="photoIn" hidden></label>
       <form id="codeForm" class="row" style="margin-top:10px"><input type="text" inputmode="numeric" id="codeIn" placeholder="или введите цифры штрихкода"><button class="btn soft">Найти</button></form>
@@ -1033,44 +1038,94 @@ function onCode(code){
   if(navigator.vibrate) navigator.vibrate(60);
   $('#scanMsg').textContent='Найден штрихкод '+code; lookupCode(code);
 }
+let camTrack=null, camCaps={}, zxCore=null, scanCanvas=null, torchOn=false, scanStart=0, digiZoom=1, _scanHint=false;
 async function startScan(){
   if(scanning) return;
   if(NATIVE) $('#nativeScanBtn').classList.remove('hidden');
   const msg=$('#scanMsg'), vm=$('#vmsg');
   const fail=t=>{ vm.textContent=t; vm.classList.remove('hidden'); $('#vwrap .laser').classList.add('hidden'); };
-  vm.classList.add('hidden'); $('#vwrap .laser').classList.remove('hidden');
+  vm.classList.add('hidden'); $('#vwrap .laser').classList.remove('hidden'); $('#torchBtn').classList.add('hidden'); torchOn=false; $('#torchBtn').classList.remove('on');
   if(!window.isSecureContext){ fail('Камера работает только по HTTPS — добавьте фото штрихкода'); return; }
   if(!navigator.mediaDevices?.getUserMedia){ fail('Камера недоступна — добавьте фото штрихкода'); return; }
-  scanning=true; msg.textContent='Наведите камеру на штрихкод';
+  scanning=true; scanStart=Date.now(); _scanHint=false;
+  msg.textContent='Держите штрихкод в рамке, на расстоянии 15–20 см';
   const v=$('#video');
-  const det=await getDetector();
   try{
-    if(det){
-      stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false});
-      if(!scanning){ stopScan(); return; }
-      v.srcObject=stream; await v.play();
-      const tick=async()=>{
-        if(!scanning) return;
-        try{ const r=await det.detect(v); if(r.length) return onCode(r[0].rawValue); }catch(e){}
-        scanTimer=setTimeout(tick,180);
-      }; tick();
-    }else{
-      const ZX=await loadZXing();
-      if(!scanning) return;
-      const hints=new Map(); hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS,[ZX.BarcodeFormat.EAN_13,ZX.BarcodeFormat.EAN_8,ZX.BarcodeFormat.UPC_A,ZX.BarcodeFormat.UPC_E,ZX.BarcodeFormat.CODE_128]);
-      zxReader=new ZX.BrowserMultiFormatReader(hints);
-      await zxReader.decodeFromConstraints({video:{facingMode:'environment'}}, v, (res)=>{ if(res) onCode(res.getText()); });
+    // high resolution + continuous autofocus: sharp picture instead of a blurry one
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30},advanced:[{focusMode:'continuous'}]}});
+    if(!scanning){ stopScan(); return; }
+    camTrack=stream.getVideoTracks()[0];
+    camCaps=(camTrack.getCapabilities&&camTrack.getCapabilities())||{};
+    const adv={};
+    if(camCaps.focusMode && camCaps.focusMode.includes('continuous')) adv.focusMode='continuous';
+    // zoom in a little: the phone can be held further away, where the camera can focus
+    if(camCaps.zoom && camCaps.zoom.max>=1.5){ adv.zoom=Math.min(camCaps.zoom.max,2); digiZoom=1; } else digiZoom=1.6;
+    if(Object.keys(adv).length){ try{ await camTrack.applyConstraints({advanced:[adv]}); }catch(e){} }
+    v.style.transform = digiZoom>1 ? `scale(${digiZoom})` : '';
+    $('#torchBtn').classList.toggle('hidden', !camCaps.torch);
+    v.srcObject=stream; await v.play();
+    const det=await getDetector();
+    const ZX = det ? null : await loadZXing().catch(()=>null);
+    if(!det && !ZX) throw new Error('decoder');
+    if(ZX && !zxCore){
+      const hints=new Map();
+      hints.set(ZX.DecodeHintType.POSSIBLE_FORMATS,[ZX.BarcodeFormat.EAN_13,ZX.BarcodeFormat.EAN_8,ZX.BarcodeFormat.UPC_A,ZX.BarcodeFormat.UPC_E,ZX.BarcodeFormat.CODE_128]);
+      hints.set(ZX.DecodeHintType.TRY_HARDER,true);
+      zxCore=new ZX.MultiFormatReader(); zxCore.setHints(hints);
     }
+    scanCanvas=scanCanvas||document.createElement('canvas');
+    const ctx=scanCanvas.getContext('2d',{willReadFrequently:true});
+    let n=0;
+    const tick=async()=>{
+      if(!scanning) return;
+      const vw=v.videoWidth, vh=v.videoHeight;
+      if(vw && vh){
+        // read only the frame area (sharper and faster); every 4th try use a wider area
+        const wide=(n++%4===3), fw=(wide?1:.86)/digiZoom, fh=(wide?.8:.5)/digiZoom;
+        const cw=Math.round(vw*Math.min(1,fw)), ch=Math.round(vh*Math.min(1,fh)), cx=(vw-cw)>>1, cy=(vh-ch)>>1;
+        const k=Math.min(1,1400/cw);
+        scanCanvas.width=Math.max(1,Math.round(cw*k)); scanCanvas.height=Math.max(1,Math.round(ch*k));
+        ctx.drawImage(v,cx,cy,cw,ch,0,0,scanCanvas.width,scanCanvas.height);
+        try{
+          if(det){ const r=await det.detect(scanCanvas); if(r.length) return onCode(r[0].rawValue); }
+          else { const res=zxCore.decodeWithState(new ZX.BinaryBitmap(new ZX.HybridBinarizer(new ZX.HTMLCanvasElementLuminanceSource(scanCanvas)))); if(res) return onCode(res.getText()); }
+        }catch(e){ /* nothing found in this frame */ }
+      }
+      if(!_scanHint && Date.now()-scanStart>9000){ _scanHint=true; msg.textContent = camCaps.torch ? 'Не получается? Отодвиньте телефон чуть дальше, включите фонарик 🔦 или коснитесь экрана для фокуса' : 'Не получается? Отодвиньте телефон чуть дальше или коснитесь экрана для фокуса'; }
+      scanTimer=setTimeout(tick, det?110:70);
+    };
+    tick();
   }catch(e){
     scanning=false;
     fail(e && e.name==='NotAllowedError' ? 'Нет доступа к камере. Разрешите его в настройках телефона' : 'Не удалось запустить камеру');
   }
 }
+// tap to focus
+$('#vwrap').addEventListener('click',async e=>{
+  if(e.target.id==='torchBtn' || !camTrack) return;
+  const r=$('#vwrap').getBoundingClientRect(), ring=$('#focusRing');
+  ring.style.left=(e.clientX-r.left)+'px'; ring.style.top=(e.clientY-r.top)+'px';
+  ring.classList.remove('hidden'); ring.style.animation='none'; void ring.offsetWidth; ring.style.animation='';
+  haptic(6);
+  const fm=camCaps.focusMode||[];
+  try{
+    const px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+    const adv={}; if(camCaps.pointsOfInterest!==undefined) adv.pointsOfInterest=[{x:px,y:py}];
+    if(fm.includes('single-shot')){ adv.focusMode='single-shot'; await camTrack.applyConstraints({advanced:[adv]}); setTimeout(()=>{ try{ camTrack&&fm.includes('continuous')&&camTrack.applyConstraints({advanced:[{focusMode:'continuous'}]}); }catch(_){} },1500); }
+    else if(fm.includes('continuous')){ await camTrack.applyConstraints({advanced:[{focusMode:'manual'}]}).catch(()=>{}); await camTrack.applyConstraints({advanced:[{...adv,focusMode:'continuous'}]}); }
+  }catch(err){}
+});
+$('#torchBtn').onclick=async e=>{
+  e.stopPropagation(); if(!camTrack) return;
+  torchOn=!torchOn;
+  try{ await camTrack.applyConstraints({advanced:[{torch:torchOn}]}); $('#torchBtn').classList.toggle('on',torchOn); }catch(err){ torchOn=false; toast('Фонарик недоступен'); }
+};
 function stopScan(){
   scanning=false; clearTimeout(scanTimer);
   try{ zxReader?.reset(); }catch(e){} zxReader=null;
   if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
-  const v=$('#video'); if(v) v.srcObject=null;
+  camTrack=null; torchOn=false; const tb=$('#torchBtn'); if(tb) tb.classList.remove('on');
+  const v=$('#video'); if(v){ v.srcObject=null; }
 }
 function resumeScan(){ stopScan(); startScan(); }
 
