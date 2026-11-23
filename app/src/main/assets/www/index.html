@@ -85,6 +85,7 @@ nav.tabs svg{width:22px;height:22px}
 .sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:21;max-height:92vh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom);
   transform:translateY(105%);visibility:hidden;transition:transform .34s var(--ease),visibility 0s linear .34s;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
 .sheet.open{transform:none;visibility:visible;transition:transform .38s var(--spring),visibility 0s}
+#addSheet{height:88vh}
 .sheet.full{top:0;max-height:none;height:100%;border-radius:0;padding-top:env(safe-area-inset-top)}
 .sheet.full .video-wrap{aspect-ratio:3/4;max-height:56vh}
 .sheet.full::before{display:none}
@@ -278,15 +279,15 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
   <div class="hd"><h2 id="addTitle">Добавить</h2><button class="close" data-close>✕</button></div>
   <div class="bd">
     <select id="mealSel" style="margin-bottom:10px"></select>
-    <div class="chips" id="addQuick"></div>
-    <div class="seg" id="addSeg">
+    <form id="searchForm" class="row"><input type="search" id="q" placeholder="🔍 Поиск продукта" autocomplete="off" enterkeyhint="search"><button type="button" class="btn" id="qScan" aria-label="Сканер штрихкода" style="padding:10px 14px;font-size:18px">📷</button></form>
+    <div class="chips" id="addQuick" style="margin-top:10px"></div>
+    <div class="seg hidden" id="addSeg">
       <button data-m="search" class="on">Поиск</button>
       <button data-m="recent">Недавние</button>
       <button data-m="custom">Свои</button>
     </div>
     <div id="pane-search">
-      <form id="searchForm" class="row"><input type="search" id="q" placeholder="Название продукта или штрихкод" autocomplete="off"><button class="btn">Найти</button></form>
-      <div id="searchRes" style="margin-top:10px"></div>
+      <div id="searchRes" style="margin-top:4px"></div>
       <p class="small muted">Данные: Open Food Facts — открытая база продуктов (ODbL).</p>
     </div>
     <div id="pane-recent" class="hidden"></div>
@@ -879,7 +880,7 @@ $('#mealSel').onchange=e=>activeMeal=e.target.value;
 let scanReturn=false;
 function openAdd(meal){
   scanReturn=false;
-  if(addMode==='scan') addMode='search';
+  addMode='search'; $('#q').value='';
   if(!pickMode){ activeMeal=meal||guessMeal(); $('#mealSel').value=activeMeal; }
   renderAddQuick();
   $('#mealSel').classList.toggle('hidden', !!pickMode);
@@ -890,15 +891,15 @@ function renderAddQuick(){
   const m=activeMeal, items=day().meals[m]||[];
   const prev=new Date(cur); prev.setDate(prev.getDate()-1);
   const yItems=(S.diary[keyOf(prev)]?.meals?.[m])||[], yK=yItems.reduce((s,e)=>s+entryNut(e).kcal,0);
-  $('#addQuick').innerHTML = `<button type="button" data-aq="scan">📷 Сканер</button>`
-    + (pickMode?'':`<button type="button" data-aq="quick">⚡ Только калории</button>`)
+  $('#addQuick').innerHTML = (pickMode?'':`<button type="button" data-aq="quick">⚡ Только калории</button>`)
+    + `<button type="button" data-aq="mine" class="${addMode==='custom'?'on':''}">🍲 Мои блюда и продукты</button>`
     + (!pickMode&&yItems.length?`<button type="button" data-aq="yest">↻ Как вчера · ${r0(yK)} ккал</button>`:'')
     + (!pickMode&&items.length>=2?`<button type="button" data-aq="rec">💾 Сохранить как блюдо</button>`:'');
 }
 $('#mealSel').addEventListener('change',()=>renderAddQuick());
 $('#addQuick').onclick=e=>{
   const b=e.target.closest('[data-aq]'); if(!b) return; const m=activeMeal;
-  if(b.dataset.aq==='scan') return openScan(m);
+  if(b.dataset.aq==='mine'){ setMode(addMode==='custom'?'search':'custom'); return renderAddQuick(); }
   if(b.dataset.aq==='quick') return openQuick(m);
   if(b.dataset.aq==='yest'){ closeSheets(); return copyYesterday(m); }
   if(b.dataset.aq==='rec') return mealToRecipe(m);
@@ -915,7 +916,14 @@ function setMode(m){
   ['search','recent','custom'].forEach(x=>$('#pane-'+x).classList.toggle('hidden',x!==m));
   if(m==='recent') renderRecent();
   if(m==='custom') renderCustom();
-  if(m==='search') setTimeout(()=>$('#q').focus(),50);
+  if(m==='search'){ if(!$('#q').value.trim()) showSuggestions(); }
+}
+// empty search: favourites and recently added foods right away
+function showSuggestions(){
+  const favIds=new Set(S.favorites.map(f=>f.id));
+  const rec=S.recents.filter(f=>!favIds.has(f.id));
+  sectioned('#searchRes', [['⭐ Избранное',S.favorites],['🕓 Недавние',rec]],
+    'Здесь появятся продукты, которые вы добавляли. Начните вводить название — например, «банан».');
 }
 document.querySelectorAll('#addSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
@@ -1134,10 +1142,20 @@ function renderSearch(gen, mine, shop, loading){
     loading?'':'Ничего не найдено. Попробуйте другое название или создайте свой продукт.');
   if(loading) $('#searchRes').insertAdjacentHTML('beforeend','<div class="spin"></div>');
 }
-let searchAbort;
-$('#searchForm').onsubmit=async e=>{
-  e.preventDefault();
-  const q=$('#q').value.trim(); if(!q) return;
+let searchAbort, _typeT;
+$('#qScan').onclick=()=>openScan(pickMode?undefined:activeMeal);
+$('#q').addEventListener('input',()=>{
+  clearTimeout(_typeT);
+  const q=$('#q').value.trim();
+  if(addMode!=='search') setMode('search'), renderAddQuick();
+  if(!q){ searchAbort?.abort(); return showSuggestions(); }
+  if(/^\d+$/.test(q)) return;          // barcode digits: wait for Enter
+  _typeT=setTimeout(()=>runSearch(q), q.length<3?450:280);
+});
+$('#q').addEventListener('focus',()=>{ if(addMode!=='search'){ setMode('search'); renderAddQuick(); } });
+$('#searchForm').onsubmit=e=>{ e.preventDefault(); clearTimeout(_typeT); const q=$('#q').value.trim(); if(q){ $('#q').blur(); runSearch(q); } };
+async function runSearch(q){
+  if(!q) return;
   if(/^\d{8,14}$/.test(q)) return lookupCode(q);
   const gen=genericSearch(q), genIds=new Set(gen.map(f=>f.id));
   const mine=[...S.custom, ...S.recipes.map(recipeFood), ...S.recents.filter(f=>!String(f.id).startsWith('gen:')||!genIds.has(f.id))]
@@ -1441,7 +1459,7 @@ $('#view-diary').addEventListener('click',e=>{
   const ac=e.target.closest('[data-act]'); if(ac){ const a=day().activities.find(x=>x.id===ac.dataset.act); if(a) openAct(a); return; }
   if(e.target.closest('[data-steps]')){ openSteps(); return; }
   const go=e.target.closest('[data-goto]'); if(go){ tab=go.dataset.goto; render(true); window.scrollTo(0,0); return; }
-  const a=e.target.closest('[data-add]'); if(a){ haptic(8); return openScan(a.dataset.add); }
+  const a=e.target.closest('[data-add]'); if(a){ haptic(8); return openAdd(a.dataset.add); }
   const w=e.target.closest('[data-water]');
   if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); haptic(10); renderDiary(); countUp(); const g=document.querySelector(`[data-water="${i}"]`); g&&g.classList.add('pop'); return; }
   const it=e.target.closest('[data-edit]');
