@@ -33,7 +33,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         int id = intent.getIntExtra("id", 0);
         JSONObject r = find(ctx, id);
         if (r == null || !r.optBoolean("on", false)) return;
-        show(ctx, id, r.optString("title", "Порция"), r.optString("text", ""));
+        show(ctx, id, r.optString("title", "Karyaunt"), r.optString("text", ""));
         schedule(ctx, r); // next day
     }
 

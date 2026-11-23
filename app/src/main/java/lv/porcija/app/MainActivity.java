@@ -239,7 +239,7 @@ public class MainActivity extends ComponentActivity {
 
         @JavascriptInterface
         public void testReminder() {
-            ReminderReceiver.show(MainActivity.this, 20, "Порция", "Так будут выглядеть напоминания 👋");
+            ReminderReceiver.show(MainActivity.this, 20, "Karyaunt", "Так будут выглядеть напоминания 👋");
         }
 
         @JavascriptInterface
