@@ -110,8 +110,9 @@ label.f span{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .video-wrap .aim{position:absolute;left:10%;right:10%;top:30%;bottom:30%;border:2px solid var(--accent);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.38)}
 .video-wrap .laser{position:absolute;left:12%;right:12%;top:50%;height:2px;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:laser 1.6s ease-in-out infinite alternate}
 @keyframes laser{from{transform:translateY(-28px)}to{transform:translateY(28px)}}
-.video-wrap .torch{position:absolute;right:10px;top:10px;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);font-size:20px;z-index:3}
-.video-wrap .torch.on{background:#fde047}
+.video-wrap .torch{position:absolute;right:10px;bottom:10px;height:44px;padding:0 14px;border-radius:22px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:18px;z-index:3;display:flex;align-items:center;gap:6px}
+.video-wrap .torch span{font-size:13px;font-weight:600}
+.video-wrap .torch.on{background:#fde047;color:#111}
 .video-wrap .focusring{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:2px solid #fff;border-radius:50%;pointer-events:none;animation:focusIn .6s var(--ease) forwards}
 @keyframes focusIn{from{transform:scale(1.6);opacity:0}50%{opacity:1}to{transform:scale(1);opacity:0}}
 .video-wrap video{transition:transform .3s}
@@ -299,8 +300,9 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
   <div class="bd">
     <select id="scanMeal" style="margin-bottom:10px"></select>
     <div id="pane-scan">
-      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div><div class="focusring hidden" id="focusRing"></div><button type="button" class="torch hidden" id="torchBtn" aria-label="Фонарик">🔦</button><div class="vmsg hidden" id="vmsg"></div></div>
+      <div class="video-wrap" id="vwrap"><video id="video" playsinline muted autoplay></video><div class="aim"></div><div class="laser"></div><div class="focusring hidden" id="focusRing"></div><button type="button" class="torch" id="torchBtn" aria-label="Вспышка">🔦<span>Вспышка</span></button><div class="vmsg hidden" id="vmsg"></div></div>
       <p class="small muted" id="scanMsg" style="text-align:center;margin:8px 0">Наведите камеру на штрихкод</p>
+      <div class="grid2" style="margin-bottom:10px"><button type="button" class="btn" id="scanToSearch" style="padding:13px">🔍 Найти по названию</button><button type="button" class="btn soft" id="scanToQuick" style="padding:13px">⚡ Только калории</button></div>
       <label class="btn block" style="display:block;text-align:center;padding:14px;font-size:15px">🖼️ Добавить фото штрихкода<input type="file" accept="image/*" id="photoIn" hidden></label>
       <form id="codeForm" class="row" style="margin-top:10px"><input type="text" inputmode="numeric" id="codeIn" placeholder="или введите цифры штрихкода"><button class="btn soft">Найти</button></form>
       <button class="btn ghost block hidden" id="nativeScanBtn" style="margin-top:4px">Открыть полноэкранный сканер</button>
@@ -386,7 +388,7 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
 (() => {
 'use strict';
 const OFF = 'https://world.openfoodfacts.org';
-const FIELDS = 'code,product_name,product_name_ru,product_name_lv,product_name_en,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
+const FIELDS = 'countries_tags,code,product_name,product_name_ru,product_name_lv,product_name_en,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
 const MEALS = [['breakfast','Завтрак'],['lunch','Обед'],['dinner','Ужин'],['snacks','Перекусы']];
 const KEY = 'porcija.v1';
 
@@ -903,7 +905,7 @@ $('#addQuick').onclick=e=>{
 };
 function openScan(meal){
   if(!pickMode){ activeMeal=meal||activeMeal||guessMeal(); }
-  $('#scanMeal').value=activeMeal; $('#scanMeal').classList.toggle('hidden',!!pickMode);
+  $('#scanMeal').value=activeMeal; $('#scanMeal').classList.toggle('hidden',!!pickMode); $('#scanToQuick').classList.toggle('hidden',!!pickMode);
   scanReturn=true; openSheet('scanSheet'); startScan();
 }
 function guessMeal(){ const h=new Date().getHours(); return h<11?'breakfast':h<16?'lunch':h<21?'dinner':'snacks'; }
@@ -1089,7 +1091,7 @@ const GENERIC=[
 ];
 const norm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%,.\s-]/g,' ');
 const words=t=>norm(t).split(/[\s,.-]+/).filter(Boolean);
-const stemOf=w=>w.length>=5?w.slice(0,w.length-2):w.length===4?w.slice(0,3):w;
+const stemOf=w=>{ if(w.length<4) return w; const m=w.match(/^(.*?)(ами|ями|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ые|ие|ую|юю|а|я|ы|и|о|е|у|ю|ь|й)$/); return m&&m[1].length>=3?m[1]:w; };
 let _genObjs=null;
 function genericFoods(){
   if(!_genObjs) _genObjs=GENERIC.map((g,i)=>({id:'gen:'+i,code:'',name:g[0],brand:'средние значения',img:'',serving:g[5],servingLbl:g[6],
@@ -1101,7 +1103,7 @@ function genericFoods(){
 function wordScore(list, qw){
   const st=stemOf(qw); let best=null;
   list.forEach((w,i)=>{
-    let sc = w===qw ? 0 : (w.startsWith(qw) && w.length-qw.length<=2) ? 0.2 : w.startsWith(qw) ? 1.2 : w.startsWith(st) ? (w.length-st.length<=3 ? 0.4 : 1.6) : null;
+    let sc = w===qw ? 0 : (w.startsWith(qw) && w.length-qw.length<=2) ? 0.2 : w.startsWith(qw) ? 1.2 : (stemOf(w)===st) ? 0.1 : (w.startsWith(st) && st.length>=5) ? 1.6 : null;
     if(sc==null) return; sc+=i*0.5;
     if(best==null||sc<best) best=sc;
   });
@@ -1109,21 +1111,22 @@ function wordScore(list, qw){
 }
 function matchScore(nameWords, extraWords, q){
   const qs=words(q); if(!qs.length) return null;
-  let score=0;
+  let score=0, inName=0;
   for(const qw of qs){
     const a=wordScore(nameWords,qw);
-    if(a!=null){ score+=a; continue; }
+    if(a!=null){ score+=a; inName++; continue; }
     const b=extraWords?wordScore(extraWords,qw):null;
     if(b!=null){ score+=0.6+b*0.2; continue; }
     return null;
   }
-  return score;
+  const textWords=nameWords.filter(w=>/[a-zа-я]/.test(w)).length; // ignore 2,5% etc.
+  return score + (inName ? Math.max(0,textWords-qs.length)*0.15 : 0);
 }
 function genericSearch(q){
   return genericFoods().map((f,i)=>({f,sc:matchScore(f._w,f._s,q),i})).filter(x=>x.sc!=null).sort((a,b)=>(a.sc-b.sc)||(a.i-b.i)).slice(0,12).map(x=>x.f);
 }
 function rankProducts(list,q){
-  return list.map((f,i)=>({f,sc:matchScore(words(f.name),words(f.brand),q),i})).filter(x=>x.sc!=null||true)
+  return list.map((f,i)=>({f,sc:matchScore(words(f.name),null,q),i})).filter(x=>x.sc!=null)
     .sort((a,b)=>((a.sc??9)-(b.sc??9))||(a.i-b.i)).map(x=>x.f);
 }
 function renderSearch(gen, mine, shop, loading){
@@ -1143,11 +1146,12 @@ $('#searchForm').onsubmit=async e=>{
   renderSearch(gen, mine, off.slice(0,15), true);
   try{
     searchAbort?.abort(); searchAbort=new AbortController();
-    const url=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=40&fields=${FIELDS}`;
+    const url=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=60&tagtype_0=countries&tag_contains_0=contains&tag_0=latvia&fields=${FIELDS}`;
     const r=await fetch(url,{signal:searchAbort.signal}); if(!r.ok) throw new Error(r.status);
     const j=await r.json();
     const known=new Set([...mine,...off].map(f=>f.id));
-    const remote=(j.products||[]).map(fromOFF).filter(f=>f.hasNut&&!known.has(f.id));
+    const BALTIC=['en:latvia','en:lithuania','en:estonia'];
+    const remote=(j.products||[]).filter(p=>(p.countries_tags||[]).some(c=>BALTIC.includes(c))).map(fromOFF).filter(f=>f.hasNut&&!known.has(f.id));
     renderSearch(gen, mine, rankProducts([...off,...remote],q).slice(0,30), false);
   }catch(err){
     if(err.name==='AbortError') return;
@@ -1304,7 +1308,7 @@ async function startScan(){
   if(NATIVE) $('#nativeScanBtn').classList.remove('hidden');
   const msg=$('#scanMsg'), vm=$('#vmsg');
   const fail=t=>{ vm.textContent=t; vm.classList.remove('hidden'); $('#vwrap .laser').classList.add('hidden'); };
-  vm.classList.add('hidden'); $('#vwrap .laser').classList.remove('hidden'); $('#torchBtn').classList.add('hidden'); torchOn=false; $('#torchBtn').classList.remove('on');
+  vm.classList.add('hidden'); $('#vwrap .laser').classList.remove('hidden'); torchOn=false; $('#torchBtn').classList.remove('on');
   if(!window.isSecureContext){ fail('Камера работает только по HTTPS — добавьте фото штрихкода'); return; }
   if(!navigator.mediaDevices?.getUserMedia){ fail('Камера недоступна — добавьте фото штрихкода'); return; }
   scanning=true; scanStart=Date.now(); _scanHint=false;
@@ -1322,8 +1326,9 @@ async function startScan(){
     if(camCaps.zoom && camCaps.zoom.max>=1.5){ adv.zoom=Math.min(camCaps.zoom.max,2); digiZoom=1; } else digiZoom=1.6;
     if(Object.keys(adv).length){ try{ await camTrack.applyConstraints({advanced:[adv]}); }catch(e){} }
     v.style.transform = digiZoom>1 ? `scale(${digiZoom})` : '';
-    $('#torchBtn').classList.toggle('hidden', !camCaps.torch);
     v.srcObject=stream; await v.play();
+    // on many Android phones the torch capability shows up only after the video starts
+    setTimeout(()=>{ try{ if(camTrack){ const c=camTrack.getCapabilities&&camTrack.getCapabilities(); if(c) camCaps=Object.assign({},camCaps,c); } }catch(e){} },700);
     const det=await getDetector();
     const ZX = det ? null : await loadZXing().catch(()=>null);
     if(!det && !ZX) throw new Error('decoder');
@@ -1378,7 +1383,13 @@ $('#vwrap').addEventListener('click',async e=>{
 $('#torchBtn').onclick=async e=>{
   e.stopPropagation(); if(!camTrack) return;
   torchOn=!torchOn;
-  try{ await camTrack.applyConstraints({advanced:[{torch:torchOn}]}); $('#torchBtn').classList.toggle('on',torchOn); }catch(err){ torchOn=false; toast('Фонарик недоступен'); }
+  haptic(8);
+  let ok=false;
+  try{ await camTrack.applyConstraints({advanced:[{torch:torchOn}]}); ok=true; }catch(err){}
+  if(!ok){ try{ await camTrack.applyConstraints({torch:torchOn}); ok=true; }catch(err){} }
+  if(!ok && 'ImageCapture' in window){ try{ const ic=new ImageCapture(camTrack); await ic.getPhotoCapabilities(); await camTrack.applyConstraints({advanced:[{torch:torchOn}]}); ok=true; }catch(err){} }
+  if(ok){ $('#torchBtn').classList.toggle('on',torchOn); }
+  else { torchOn=false; $('#torchBtn').classList.remove('on'); toast('Вспышка недоступна — попробуйте «Полноэкранный сканер» ниже, там она есть'); }
 };
 function stopScan(){
   scanning=false; clearTimeout(scanTimer);
@@ -1416,6 +1427,8 @@ $('#themeTop').onclick=()=>{ const dark=document.documentElement.dataset.theme==
 $('#scanFab').onclick=()=>{ haptic(10); openScan(guessMealFor()); };
 $('#scanMeal').innerHTML=MEALS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
 $('#scanMeal').onchange=e=>{ activeMeal=e.target.value; };
+$('#scanToSearch').onclick=()=>{ stopScan(); addMode='search'; openAdd(pickMode?undefined:activeMeal); };
+$('#scanToQuick').onclick=()=>{ stopScan(); openQuick(activeMeal); };
 function guessMealFor(){ return keyOf(cur)===keyOf(new Date()) ? guessMeal() : activeMeal||'breakfast'; }
 $('#nativeScanBtn').onclick=()=>{ activeMeal=$('#mealSel').value; stopScan(); nativeScan(); };
 
@@ -1428,7 +1441,7 @@ $('#view-diary').addEventListener('click',e=>{
   const ac=e.target.closest('[data-act]'); if(ac){ const a=day().activities.find(x=>x.id===ac.dataset.act); if(a) openAct(a); return; }
   if(e.target.closest('[data-steps]')){ openSteps(); return; }
   const go=e.target.closest('[data-goto]'); if(go){ tab=go.dataset.goto; render(true); window.scrollTo(0,0); return; }
-  const a=e.target.closest('[data-add]'); if(a) return openAdd(a.dataset.add);
+  const a=e.target.closest('[data-add]'); if(a){ haptic(8); return openScan(a.dataset.add); }
   const w=e.target.closest('[data-water]');
   if(w){ const d=day(), i=+w.dataset.water; d.water = d.water===i+1 ? i : i+1; save(); haptic(10); renderDiary(); countUp(); const g=document.querySelector(`[data-water="${i}"]`); g&&g.classList.add('pop'); return; }
   const it=e.target.closest('[data-edit]');
