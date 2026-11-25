@@ -1112,7 +1112,7 @@ const GENERIC=[
  ['Борщ',49,1.1,2.2,6.7,300,'тарелка',''],['Куриный суп с лапшой',50,3,1.7,5.5,300,'тарелка','суп'],['Плов',187,6.4,8.4,21,250,'порция',''],
  ['Салат Оливье',198,5.5,16.5,7,150,'порция','оливье'],['Пицца',266,11,10.4,33,100,'1 кусок',''],['Гамбургер',254,12.6,9.9,28.4,110,'1 шт','бургер']
 ];
-const norm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%,.\s-]/g,' ');
+const norm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zа-я0-9%,.\s-]/g,' ');
 const words=t=>norm(t).split(/[\s,.-]+/).filter(Boolean);
 const stemOf=w=>{ if(w.length<4) return w; const m=w.match(/^(.*?)(ами|ями|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ые|ие|ую|юю|а|я|ы|и|о|е|у|ю|ь|й)$/); return m&&m[1].length>=3?m[1]:w; };
 let _genObjs=null;
@@ -1148,9 +1148,47 @@ function matchScore(nameWords, extraWords, q){
 function genericSearch(q){
   return genericFoods().map((f,i)=>({f,sc:matchScore(f._w,f._s,q),i})).filter(x=>x.sc!=null).sort((a,b)=>(a.sc-b.sc)||(a.i-b.i)).slice(0,12).map(x=>x.f);
 }
+const RU_LV_EN=[
+ ['молоко','piens','milk'],['творог','biezpiens','quark'],['сыр','siers','cheese'],['сырок','sieriņš','curd snack'],['кефир','kefīrs','kefir'],['йогурт','jogurts','yogurt'],
+ ['сметана','krējums','sour cream'],['сливки','saldais krējums','cream'],['масло','sviests','butter'],['ряженка','rūgušpiens','ryazhenka'],['мороженое','saldējums','ice cream'],
+ ['хлеб','maize','bread'],['батон','baltmaize','bread'],['булка','bulciņa','bun'],['печенье','cepumi','biscuits'],['вафли','vafeles','wafers'],['пирог','pīrāgs','pie'],
+ ['торт','torte','cake'],['шоколад','šokolāde','chocolate'],['конфеты','konfektes','candy'],['чипсы','čipsi','chips'],['орехи','rieksti','nuts'],['мюсли','musli','muesli'],
+ ['хлопья','pārslas','flakes'],['каша','putra','porridge'],['овсянка','auzu pārslas','oat'],['гречка','griķi','buckwheat'],['рис','rīsi','rice'],['макароны','makaroni','pasta'],
+ ['лапша','nūdeles','noodles'],['мука','milti','flour'],['сахар','cukurs','sugar'],['соль','sāls','salt'],['мед','medus','honey'],['варенье','ievārījums','jam'],
+ ['колбаса','desa','sausage'],['сосиски','cīsiņi','sausages'],['ветчина','šķiņķis','ham'],['бекон','bekons','bacon'],['курица','vista','chicken'],['куриный','vistas','chicken'],
+ ['филе','fileja','fillet'],['свинина','cūkgaļa','pork'],['говядина','liellopu gaļa','beef'],['фарш','malta gaļa','minced'],['пельмени','pelmeņi','dumplings'],['котлеты','kotletes','cutlets'],
+ ['рыба','zivs','fish'],['лосось','lasis','salmon'],['сельдь','siļķe','herring'],['селедка','siļķe','herring'],['тунец','tuncis','tuna'],['шпроты','šprotes','sprats'],['креветки','garneles','shrimp'],
+ ['яйца','olas','eggs'],['яйцо','ola','egg'],['сок','sula','juice'],['вода','ūdens','water'],['лимонад','limonāde','lemonade'],['пиво','alus','beer'],['вино','vīns','wine'],
+ ['кофе','kafija','coffee'],['чай','tēja','tea'],['какао','kakao','cocoa'],['квас','kvass','kvass'],['соус','mērce','sauce'],['кетчуп','kečups','ketchup'],['майонез','majonēze','mayonnaise'],
+ ['горчица','sinepes','mustard'],['салат','salāti','salad'],['суп','zupa','soup'],['пицца','pica','pizza'],['огурцы','gurķi','cucumbers'],['помидоры','tomāti','tomatoes'],
+ ['картофель','kartupeļi','potato'],['картошка','kartupeļi','potato'],['капуста','kāposti','cabbage'],['морковь','burkāni','carrot'],['грибы','sēnes','mushrooms'],['фасоль','pupiņas','beans'],
+ ['горох','zirņi','peas'],['кукуруза','kukurūza','corn'],['яблоко','ābols','apple'],['банан','banāns','banana'],['клубника','zemenes','strawberry'],['вишня','ķirši','cherry'],
+ ['малина','avenes','raspberry'],['черника','mellenes','blueberry'],['ягоды','ogas','berries'],['фрукты','augļi','fruit'],['овощи','dārzeņi','vegetables'],
+ ['протеин','proteīns','protein'],['батончик','batoniņš','bar'],['обезжиренный','vājpiena','low fat'],['натуральный','dabīgais','natural'],['шоколадный','šokolādes','chocolate'],
+ ['ванильный','vaniļas','vanilla'],['клубничный','zemeņu','strawberry'],['копченый','kūpināt','smoked'],['соленый','sālīt','salted'],['сладкий','salds','sweet']];
+const _tr=new Map(); RU_LV_EN.forEach(([ru,lv,en])=>{ _tr.set(stemOf(norm(ru)),[lv,en]); });
+const deaccent=t=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+// the query plus its Latvian and English versions
+function queryVariants(q){
+  const ws=words(q); if(!ws.some(w=>/[а-я]/.test(w))) return [q];
+  const lv=[], en=[]; let any=false;
+  for(const w of ws){ const t=_tr.get(stemOf(w)); if(t){ any=true; lv.push(t[0]); en.push(t[1]); } else { lv.push(w); en.push(w); } }
+  return any?[q,lv.join(' '),en.join(' ')]:[q];
+}
+function bestScore(nameWords,qs){
+  let b=null;
+  for(const q of qs){
+    let sc=matchScore(nameWords,null,q);
+    // Latvian compound words: "rupjmaize" contains "maize"
+    if(sc==null){ const joined=nameWords.join(' '), qw=words(q).map(stemOf); if(qw.length && qw.every(w=>w.length>=4&&joined.includes(w))) sc=3; }
+    if(sc!=null&&(b==null||sc<b)) b=sc;
+  }
+  return b;
+}
 function rankProducts(list,q){
-  return list.map((f,i)=>({f,sc:matchScore(words(f.name),null,q),i})).filter(x=>x.sc!=null)
-    .sort((a,b)=>((a.sc??9)-(b.sc??9))||(a.i-b.i)).map(x=>x.f);
+  const qs=Array.isArray(q)?q:[q];
+  return list.map((f,i)=>({f,sc:bestScore(words(deaccent(f.name)),qs.map(deaccent)),i})).filter(x=>x.sc!=null)
+    .sort((a,b)=>((b.f.local?1:0)-(a.f.local?1:0))||(a.sc-b.sc)||(a.i-b.i)).map(x=>x.f);
 }
 function renderSearch(gen, mine, shop, loading){
   sectioned('#searchRes', [['✅ Проверенные продукты',gen],['⭐ Ваши продукты',mine],['🛒 Товары в магазинах',shop]],
@@ -1175,42 +1213,56 @@ async function runSearch(q){
   const gen=genericSearch(q), genIds=new Set(gen.map(f=>f.id));
   const mine=[...S.custom, ...S.recipes.map(recipeFood), ...S.recents.filter(f=>!String(f.id).startsWith('gen:')||!genIds.has(f.id))]
     .filter((f,i,a)=>a.findIndex(x=>x.id===f.id)===i && matchScore(words(f.name),words(f.brand),q)!=null);
-  const off=rankProducts(await offlineSearch(norm(q)),q).filter(f=>!mine.some(m=>m.id===f.id));
-  renderSearch(gen, mine, off.slice(0,15), true);
+  const qv=queryVariants(q);
+  const off=rankProducts(await offlineSearch(qv),qv).filter(f=>!mine.some(m=>m.id===f.id));
+  renderSearch(gen, mine, off.slice(0,25), true);
   try{
     searchAbort?.abort(); searchAbort=new AbortController();
-    const url=`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=60&tagtype_0=countries&tag_contains_0=contains&tag_0=latvia&fields=${FIELDS}`;
-    const r=await fetch(url,{signal:searchAbort.signal}); if(!r.ok) throw new Error(r.status);
-    const j=await r.json();
+    const sig=searchAbort.signal;
+    const get=term=>fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(term)}&search_simple=1&action=process&json=1&page_size=50&sort_by=unique_scans_n&fields=${FIELDS}`,{signal:sig}).then(r=>r.ok?r.json():{products:[]}).catch(e=>{ if(e.name==='AbortError') throw e; return {products:[]}; });
+    const res=await Promise.all(qv.slice(0,2).map(get));
     const known=new Set([...mine,...off].map(f=>f.id));
+    // products sold in the Baltics and in the EU / Nordics (not e.g. Russian-only chains)
     const BALTIC=['en:latvia','en:lithuania','en:estonia'];
-    const remote=(j.products||[]).filter(p=>(p.countries_tags||[]).some(c=>BALTIC.includes(c))).map(fromOFF).filter(f=>f.hasNut&&!known.has(f.id));
-    renderSearch(gen, mine, rankProducts([...off,...remote],q).slice(0,30), false);
+    const EU=BALTIC.concat(['en:poland','en:finland','en:sweden','en:germany','en:denmark','en:norway','en:netherlands','en:belgium','en:france','en:italy','en:spain','en:austria','en:czech-republic','en:slovakia','en:hungary','en:ireland','en:united-kingdom','en:portugal','en:greece','en:european-union','en:europe']);
+    const remote=[], seenR=new Set();
+    for(const j of res) for(const p of (j.products||[])){
+      const ct=p.countries_tags||[]; if(!ct.some(c=>EU.includes(c))) continue;
+      const f=fromOFF(p); if(!f.hasNut||known.has(f.id)||seenR.has(f.id)) continue;
+      f.local=ct.some(c=>BALTIC.includes(c)); seenR.add(f.id); remote.push(f);
+    }
+    renderSearch(gen, mine, rankProducts([...off,...remote],qv).slice(0,40), false);
   }catch(err){
     if(err.name==='AbortError') return;
-    renderSearch(gen, mine, off.slice(0,15), false);
+    renderSearch(gen, mine, off.slice(0,25), false);
   }
 };
 
 /* offline product database (bundled in the Android app) */
 const NATIVE = !!window.PorcijaNative;
 let offDB=null, offDBp=null;
+function offRow(a){ return {id:'off:'+a[0],code:a[0],name:a[1],brand:a[2]||'',img:'',serving:a[7]||null,servingLbl:'',per100:{kcal:a[3],p:a[4],c:a[5],f:a[6]},hasNut:true,local:a[8]!==0}; }
 function loadOfflineDB(){
   if(offDBp) return offDBp;
   offDBp = fetch('products.json').then(r=>r.ok?r.json():null).then(j=>{
     if(!j||!j.p) return null;
-    const m=new Map();
-    for(const a of j.p){ m.set(a[0],{id:'off:'+a[0],code:a[0],name:a[1],brand:a[2]||'',img:'',serving:a[7]||null,servingLbl:'',per100:{kcal:a[3],p:a[4],c:a[5],f:a[6]},hasNut:true}); }
-    offDB=m; return m;
+    const rows=j.p, byCode=new Map(), text=new Array(rows.length);
+    for(let i=0;i<rows.length;i++){ byCode.set(rows[i][0],i); }
+    offDB={rows,byCode,text,has:c=>byCode.has(c),get:c=>offRow(rows[byCode.get(c)])};
+    return offDB;
   }).catch(()=>null);
   return offDBp;
 }
-loadOfflineDB();
-async function offlineSearch(ql){
+setTimeout(loadOfflineDB,1500);
+async function offlineSearch(queries){
   const db=await loadOfflineDB(); if(!db) return [];
-  const qw=ql.split(/\s+/).filter(Boolean).map(stemOf), out=[];
-  for(const f of db.values()){ const t=norm(f.name+' '+f.brand); if(qw.every(w=>t.includes(w))){ out.push(f); if(out.length>=80) break; } }
-  return out;
+  const qsets=queries.map(q=>words(q).map(stemOf)).filter(x=>x.length);
+  const hitsLocal=[], hitsOther=[];
+  for(let i=0;i<db.rows.length;i++){
+    let t=db.text[i]; if(t===undefined){ const a=db.rows[i]; t=db.text[i]=norm(a[1]+' '+(a[2]||'')); }
+    if(qsets.some(qw=>qw.every(w=>t.includes(w)))){ (db.rows[i][8]!==0?hitsLocal:hitsOther).push(i); if(hitsLocal.length>=120) break; }
+  }
+  return [...hitsLocal,...hitsOther.slice(0,120)].map(i=>offRow(db.rows[i]));
 }
 window.onNativeBarcode = code => lookupCode(code);
 window.onNativeScanError = () => toast('Сканер недоступен — введите цифры штрихкода вручную');

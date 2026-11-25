@@ -42,7 +42,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     // keep the big offline product database uncompressed-friendly
-    androidResources { noCompress += listOf("json") }
+    // product database is plain JSON: let the APK compress it
 }
 
 dependencies {

@@ -35,6 +35,8 @@ jobs:
         continue-on-error: true
         env:
           COUNTRIES: ${{ vars.COUNTRIES || 'en:latvia,en:lithuania,en:estonia' }}
+          EXTRA_COUNTRIES: ${{ vars.EXTRA_COUNTRIES || 'en:poland,en:finland,en:sweden,en:germany' }}
+          MAX_TOTAL: ${{ vars.MAX_TOTAL || '160000' }}
         run: |
           curl -fL --retry 3 -o /tmp/off.csv.gz https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz
           python3 tools/build_offline_db.py /tmp/off.csv.gz app/src/main/assets/www/products.json

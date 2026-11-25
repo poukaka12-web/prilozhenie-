@@ -2,7 +2,9 @@
 """Build a compact offline product database from the Open Food Facts CSV export.
 
 Usage: build_offline_db.py <products.csv.gz> <out.json>
-Env:   COUNTRIES  comma-separated country tags, e.g. "en:latvia,en:lithuania"
+Env:   COUNTRIES        main countries, all their products are kept (default: Baltic states)
+       EXTRA_COUNTRIES  neighbour countries whose brands are also sold here (default: PL, FI, SE, DE)
+       MAX_TOTAL        size limit; extra products are taken from the most scanned ones first
 Data:  Open Food Facts (https://world.openfoodfacts.org), Open Database License.
 """
 import csv, gzip, json, os, sys
@@ -14,26 +16,30 @@ def num(v):
     except (TypeError, ValueError):
         return None
 
+def tags(name, default):
+    return {c.strip() for c in os.environ.get(name, default).split(",") if c.strip()}
+
 def main(src, dst):
-    countries = {c.strip() for c in os.environ.get("COUNTRIES", "en:latvia,en:lithuania,en:estonia").split(",") if c.strip()}
+    main_c = tags("COUNTRIES", "en:latvia,en:lithuania,en:estonia")
+    extra_c = tags("EXTRA_COUNTRIES", "en:poland,en:finland,en:sweden,en:germany") - main_c
+    max_total = int(os.environ.get("MAX_TOTAL", "160000"))
     csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
-    out, seen = [], set()
+    main_rows, extra_rows, seen = [], [], set()
     with gzip.open(src, "rt", encoding="utf-8", errors="replace", newline="") as f:
         rd = csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
-        head = next(rd)
-        ix = {name: i for i, name in enumerate(head)}
-        need = ["code", "product_name", "countries_tags"]
-        for n in need:
+        ix = {n: i for i, n in enumerate(next(rd))}
+        for n in ("code", "product_name", "countries_tags"):
             if n not in ix:
                 sys.exit(f"column {n} missing")
-        g = lambda row, name: row[ix[name]] if name in ix and ix[name] < len(row) else ""
+        g = lambda row, n: row[ix[n]] if n in ix and ix[n] < len(row) else ""
         for row in rd:
-            tags = g(row, "countries_tags")
-            if not tags or not countries.intersection(tags.split(",")):
+            ct = set(g(row, "countries_tags").split(","))
+            is_main = bool(main_c & ct)
+            if not is_main and not (extra_c & ct):
                 continue
             code = g(row, "code").strip()
-            name = g(row, "product_name").strip()
-            if not code.isdigit() or not name or code in seen:
+            name = " ".join(g(row, "product_name").split())
+            if not code.isdigit() or len(code) < 8 or not name or code in seen:
                 continue
             kcal = num(g(row, "energy-kcal_100g"))
             if kcal is None:
@@ -43,14 +49,20 @@ def main(src, dst):
                 continue
             seen.add(code)
             r = lambda v: round(num(v) or 0, 1)
-            out.append([code, name[:120], g(row, "brands").split(",")[0].strip()[:60], round(kcal),
-                        r(g(row, "proteins_100g")), r(g(row, "carbohydrates_100g")), r(g(row, "fat_100g")),
-                        num(g(row, "serving_quantity"))])
-    if not out:
+            rec = [code, name[:110], g(row, "brands").split(",")[0].strip()[:50], round(kcal),
+                   r(g(row, "proteins_100g")), r(g(row, "carbohydrates_100g")), r(g(row, "fat_100g")),
+                   num(g(row, "serving_quantity"))]
+            if is_main:
+                main_rows.append(rec + [1])
+            else:
+                extra_rows.append((num(g(row, "unique_scans_n")) or 0, rec + [0]))
+    if not main_rows and not extra_rows:
         sys.exit("no products matched")
+    extra_rows.sort(key=lambda x: -x[0])
+    out = main_rows + [r for _, r in extra_rows[:max(0, max_total - len(main_rows))]]
     with open(dst, "w", encoding="utf-8") as f:
-        json.dump({"v": 1, "src": "Open Food Facts (ODbL)", "countries": sorted(countries), "p": out}, f, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(out)} products -> {dst} ({os.path.getsize(dst)//1024} KB)")
+        json.dump({"v": 2, "src": "Open Food Facts (ODbL)", "p": out}, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"{len(main_rows)} local + {len(out)-len(main_rows)} neighbour products -> {dst} ({os.path.getsize(dst)//1024} KB)")
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2])
