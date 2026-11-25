@@ -1115,10 +1115,52 @@ const GENERIC=[
 const norm=t=>String(t||'').toLowerCase().replace(/ё/g,'е').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zа-я0-9%,.\s-]/g,' ');
 const words=t=>norm(t).split(/[\s,.-]+/).filter(Boolean);
 const stemOf=w=>{ if(w.length<4) return w; const m=w.match(/^(.*?)(ами|ями|ов|ев|ей|ой|ий|ый|ая|яя|ое|ее|ые|ие|ую|юю|а|я|ы|и|о|е|у|ю|ь|й)$/); return m&&m[1].length>=3?m[1]:w; };
+// Latvian and English names of basic foods (search works with or without Latvian diacritics: abols = ābols)
+const GEN_TR={
+ 'Банан':'banāns banāni banana','Яблоко':'ābols āboli apple','Груша':'bumbieris bumbieri pear','Апельсин':'apelsīns orange','Мандарин':'mandarīns mandarine tangerine','Грейпфрут':'greipfrūts grapefruit',
+ 'Лимон':'citrons lemon','Киви':'kivi kiwi','Ананас':'ananass pineapple','Манго':'mango','Виноград':'vīnogas grapes','Клубника':'zemenes zemene strawberry strawberries','Малина':'avenes raspberry',
+ 'Черника':'mellenes blueberry bilberry','Черешня':'saldie ķirši ķirsis sweet cherry','Вишня':'skābie ķirši ķirši cherry','Арбуз':'arbūzs watermelon','Дыня':'melone melon','Персик':'persiks peach',
+ 'Нектарин':'nektarīns nectarine','Абрикос':'aprikoze apricot','Слива':'plūme plūmes plum','Хурма':'hurma persimmon','Гранат':'granātābols pomegranate','Авокадо':'avokado avocado',
+ 'Смородина':'jāņogas upenes currant','Инжир свежий':'vīģe fig','Финики сушёные':'dateles dates','Курага':'žāvētas aprikozes dried apricots','Изюм':'rozīnes raisins','Чернослив':'žāvētas plūmes prunes',
+ 'Ежевика':'kazenes blackberry','Крыжовник':'ērkšķogas gooseberry','Брусника':'brūklenes lingonberry','Клюква':'dzērvenes cranberry','Облепиха':'smiltsērkšķis sea buckthorn','Лайм':'laims lime',
+ 'Помело':'pomelo','Маракуйя':'marakuja passion fruit','Папайя':'papaija papaya','Личи':'ličī lychee','Кокос мякоть':'kokosrieksts coconut','Айва':'cidonija quince','Ревень':'rabarberi rhubarb',
+ 'Огурец':'gurķis gurķi cucumber','Помидор':'tomāts tomāti tomato','Помидоры черри':'ķiršu tomāti cherry tomatoes','Морковь':'burkāns burkāni carrot','Картофель отварной':'vārīti kartupeļi boiled potato',
+ 'Картофель сырой':'kartupeļi kartupelis potato','Картофель жареный':'cepti kartupeļi fried potatoes','Картофель фри':'frī kartupeļi fries','Картофельное пюре':'kartupeļu biezenis mashed potatoes',
+ 'Капуста белокочанная':'kāposti galviņkāposti cabbage','Капуста квашеная':'skābēti kāposti sauerkraut','Брокколи':'brokoļi broccoli','Цветная капуста':'ziedkāposti cauliflower',
+ 'Кабачок':'cukini kabacis zucchini courgette','Баклажан':'baklažāns eggplant aubergine','Перец болгарский':'paprika bell pepper','Лук репчатый':'sīpols sīpoli onion','Чеснок':'ķiploks garlic',
+ 'Свёкла':'biete bietes beetroot','Тыква':'ķirbis pumpkin','Шпинат':'spināti spinach','Салат листовой':'salāti lettuce','Редис':'redīsi radish','Кукуруза варёная':'kukurūza corn',
+ 'Горошек зелёный':'zaļie zirnīši green peas','Фасоль стручковая':'pupiņu pākstis green beans','Шампиньоны':'šampinjoni champignons mushrooms','Петрушка':'pētersīļi parsley','Сельдерей':'selerija celery',
+ 'Батат':'batāte sweet potato','Капуста пекинская':'ķīnas kāposti napa cabbage','Капуста брюссельская':'briseles kāposti brussels sprouts','Лук зелёный':'loki zaļie sīpoli spring onion',
+ 'Лук-порей':'puravi leek','Укроп':'dilles dill','Кинза':'koriandrs cilantro','Базилик':'baziliks basil','Руккола':'rukola rocket arugula','Щавель':'skābenes sorrel','Спаржа':'sparģeļi asparagus',
+ 'Оливки':'olīvas olives','Огурец солёный':'skābēti gurķi marinēti gurķi pickles','Имбирь':'ingvers ginger','Грибы белые':'baravikas porcini','Лисички':'gailenes chanterelles','Редька':'redīss',
+ 'Куриная грудка сырая':'vistas fileja vistas krūtiņa chicken breast','Куриная грудка готовая':'vistas fileja vistas krūtiņa chicken breast cooked','Куриное бедро готовое':'vistas šķiņķītis vistas stilbs chicken thigh',
+ 'Курица запечённая с кожей':'vista cepta vista roast chicken','Куриные крылышки':'vistas spārniņi chicken wings','Куриная голень':'vistas stilbiņi chicken drumstick','Куриный фарш':'vistas malta gaļa minced chicken',
+ 'Куриная печень':'vistas aknas chicken liver','Индейка грудка готовая':'tītara fileja tītars turkey breast','Индейка грудка сырая':'tītara fileja tītars turkey breast','Фарш индюшиный':'tītara malta gaļa',
+ 'Говядина сырая':'liellopu gaļa liellopa beef','Говядина отварная':'vārīta liellopu gaļa boiled beef','Фарш говяжий':'liellopu malta gaļa ground beef','Говяжья вырезка':'liellopa fileja beef tenderloin',
+ 'Свинина нежирная сырая':'cūkgaļa pork','Фарш свиной':'cūkgaļas malta gaļa ground pork','Свиная шея':'cūkas kakls pork neck','Свиная грудинка':'cūkas krūtiņa pork belly','Сало':'speķis lard',
+ 'Баранина':'jēra gaļa lamb','Телятина':'teļa gaļa veal','Кролик':'trusis rabbit','Утка с кожей':'pīle duck','Печень говяжья':'liellopu aknas beef liver','Печень свиная':'cūkas aknas pork liver',
+ 'Колбаса варёная':'vārītā desa sausage','Сосиски':'cīsiņi sausages','Колбаса копчёная':'kūpināta desa salami','Ветчина':'šķiņķis ham','Бекон':'bekons bacon','Котлета мясная':'kotlete cutlet',
+ 'Лосось':'lasis salmon','Треска':'menca cod','Тунец консервированный':'tuncis tuna','Сельдь солёная':'siļķe herring','Скумбрия':'skumbrija mackerel','Минтай':'pollaks pollock','Хек':'heks hake',
+ 'Форель':'forele trout','Горбуша':'kuprlasis pink salmon','Тилапия':'tilapija tilapia','Окунь':'asaris perch','Судак':'zandarts zander','Щука':'līdaka pike','Карп':'karpa carp','Камбала':'bute plekste flounder',
+ 'Креветки варёные':'garneles shrimp prawns','Кальмар':'kalmārs squid','Мидии':'mīdijas mussels','Шпроты':'šprotes sprats','Икра красная':'sarkanie ikri red caviar','Крабовые палочки':'krabju nūjiņas crab sticks',
+ 'Яйцо куриное':'ola olas egg eggs','Яичница':'ceptas olas olu kultenis fried eggs','Омлет':'omlete omelette','Яичный белок':'olbaltums egg white','Яичный желток':'dzeltenums egg yolk','Яйцо перепелиное':'paipalu olas quail eggs',
+ 'Молоко 2,5%':'piens milk','Молоко 3,2%':'piens milk','Молоко 1,5%':'piens milk','Молоко обезжиренное':'vājpiens skim milk','Кефир 1%':'kefīrs kefir','Кефир 2,5%':'kefīrs kefir','Ряженка 4%':'rūgušpiens',
+ 'Творог 0%':'biezpiens cottage cheese quark','Творог 5%':'biezpiens cottage cheese quark','Творог 9%':'biezpiens cottage cheese quark','Сметана 15%':'skābais krējums sour cream','Сметана 20%':'skābais krējums sour cream',
+ 'Йогурт натуральный':'jogurts dabīgais yogurt','Греческий йогурт 2%':'grieķu jogurts greek yogurt','Сыр твёрдый':'siers cietais siers cheese','Моцарелла':'mocarella mozzarella','Брынза':'fetas siers feta',
+ 'Масло сливочное':'sviests butter','Сливки 10%':'saldais krējums cream','Мороженое пломбир':'saldējums ice cream','Пармезан':'parmezāns parmesan','Сыр плавленый':'kausētais siers processed cheese',
+ 'Рис сухой':'rīsi rice','Рис варёный':'vārīti rīsi rice','Гречка сухая':'griķi buckwheat','Гречка варёная':'vārīti griķi buckwheat','Овсяные хлопья':'auzu pārslas oats oatmeal','Овсяная каша на воде':'auzu putra porridge',
+ 'Макароны сухие':'makaroni pasta','Макароны варёные':'vārīti makaroni pasta','Хлеб белый':'baltmaize white bread','Хлеб ржаной':'rupjmaize rudzu maize rye bread','Хлеб цельнозерновой':'pilngraudu maize wholegrain bread',
+ 'Блины':'pankūkas pancakes','Пельмени':'pelmeņi dumplings','Перловка варёная':'grūbas barley','Кускус варёный':'kuskuss couscous','Киноа варёная':'kinoja quinoa','Булгур варёный':'bulgurs bulgur',
+ 'Фасоль варёная':'pupiņas beans','Чечевица варёная':'lēcas lentils','Нут варёный':'aunazirņi chickpeas','Горох сухой':'zirņi peas','Тофу':'tofu',
+ 'Грецкие орехи':'valrieksti walnuts','Миндаль':'mandeles almonds','Арахис':'zemesrieksti peanuts','Фундук':'lazdu rieksti hazelnuts','Кешью':'indijas rieksti cashews','Семечки подсолнечника':'saulespuķu sēklas sunflower seeds',
+ 'Масло подсолнечное':'saulespuķu eļļa sunflower oil','Масло оливковое':'olīveļļa olive oil','Сахар':'cukurs sugar','Мёд':'medus honey','Майонез 67%':'majonēze mayonnaise','Кетчуп':'kečups ketchup',
+ 'Шоколад тёмный':'tumšā šokolāde dark chocolate','Шоколад молочный':'piena šokolāde milk chocolate','Печенье сладкое':'cepumi biscuits cookies',
+ 'Кофе чёрный':'kafija coffee','Чай без сахара':'tēja tea','Сок апельсиновый':'apelsīnu sula orange juice','Пиво':'alus beer','Вино красное сухое':'sarkanvīns red wine','Вино белое сухое':'baltvīns white wine',
+ 'Борщ':'boršča zupa borscht','Пицца':'pica pizza','Гамбургер':'burgers hamburger','Салат Оливье':'rasols olivier salad','Плов':'plovs pilaf'};
 let _genObjs=null;
 function genericFoods(){
   if(!_genObjs) _genObjs=GENERIC.map((g,i)=>({id:'gen:'+i,code:'',name:g[0],brand:'средние значения',img:'',serving:g[5],servingLbl:g[6],
-    per100:{kcal:g[1],p:g[2],f:g[3],c:g[4]},hasNut:true,generic:true,_w:words(g[0]),_s:words(g[7])}));
+    per100:{kcal:g[1],p:g[2],f:g[3],c:g[4]},hasNut:true,generic:true,_w:words(g[0]),_s:words(g[7]+' '+(GEN_TR[g[0]]||''))}));
   return _genObjs;
 }
 // score: lower is better; null when it does not match.
