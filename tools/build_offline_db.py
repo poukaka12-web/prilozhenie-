@@ -7,7 +7,12 @@ Env:   COUNTRIES        main countries, all their products are kept (default: Ba
        MAX_TOTAL        size limit; extra products are taken from the most scanned ones first
 Data:  Open Food Facts (https://world.openfoodfacts.org), Open Database License.
 """
-import csv, gzip, json, os, sys
+import csv, gzip, json, os, re, sys, unicodedata
+from collections import Counter
+
+def key(t):
+    t = unicodedata.normalize("NFD", t.lower())
+    return re.sub(r"[^a-z0-9а-я]+", "", "".join(c for c in t if not unicodedata.combining(c)))
 
 def num(v):
     try:
@@ -23,6 +28,9 @@ def main(src, dst):
     main_c = tags("COUNTRIES", "en:latvia,en:lithuania,en:estonia")
     extra_c = tags("EXTRA_COUNTRIES", "en:poland,en:finland,en:sweden,en:germany") - main_c
     max_total = int(os.environ.get("MAX_TOTAL", "160000"))
+    # products from these shops are kept whatever country they are tagged with
+    shops = {key(x) for x in os.environ.get("STORES", "").split(",") if x.strip()}
+    shop_hits = Counter()
     csv.field_size_limit(min(sys.maxsize, 2**31 - 1))
     main_rows, extra_rows, seen = [], [], set()
     with gzip.open(src, "rt", encoding="utf-8", errors="replace", newline="") as f:
@@ -34,7 +42,9 @@ def main(src, dst):
         g = lambda row, n: row[ix[n]] if n in ix and ix[n] < len(row) else ""
         for row in rd:
             ct = set(g(row, "countries_tags").split(","))
-            is_main = bool(main_c & ct)
+            st = {key(x) for x in re.split(r"[,;/]", g(row, "stores")) if x.strip()}
+            shop = shops & st
+            is_main = bool(main_c & ct) or bool(shop)
             if not is_main and not (extra_c & ct):
                 continue
             code = g(row, "code").strip()
@@ -54,6 +64,7 @@ def main(src, dst):
                    num(g(row, "serving_quantity"))]
             if is_main:
                 main_rows.append(rec + [1])
+                for x in shop: shop_hits[x] += 1
             else:
                 extra_rows.append((num(g(row, "unique_scans_n")) or 0, rec + [0]))
     if not main_rows and not extra_rows:
@@ -62,6 +73,7 @@ def main(src, dst):
     out = main_rows + [r for _, r in extra_rows[:max(0, max_total - len(main_rows))]]
     with open(dst, "w", encoding="utf-8") as f:
         json.dump({"v": 2, "src": "Open Food Facts (ODbL)", "p": out}, f, ensure_ascii=False, separators=(",", ":"))
+    print("by shop:", dict(shop_hits.most_common()))
     print(f"{len(main_rows)} local + {len(out)-len(main_rows)} neighbour products -> {dst} ({os.path.getsize(dst)//1024} KB)")
 
 if __name__ == "__main__":

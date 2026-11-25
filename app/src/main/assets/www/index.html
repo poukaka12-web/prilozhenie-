@@ -404,7 +404,7 @@ html.noanim *,html.noanim *::before,html.noanim *::after{animation:none!importan
 (() => {
 'use strict';
 const OFF = 'https://world.openfoodfacts.org';
-const FIELDS = 'countries_tags,code,product_name,product_name_ru,product_name_lv,product_name_en,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
+const FIELDS = 'stores,countries_tags,code,product_name,product_name_ru,product_name_lv,product_name_en,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
 const MEALS = [['breakfast','Завтрак'],['lunch','Обед'],['dinner','Ужин'],['snacks','Перекусы']];
 const KEY = 'porcija.v1';
 
@@ -1207,6 +1207,10 @@ $('#q').addEventListener('input',()=>{
 });
 $('#q').addEventListener('focus',()=>{ if(addMode!=='search'){ setMode('search'); renderAddQuick(); } });
 $('#searchForm').onsubmit=e=>{ e.preventDefault(); clearTimeout(_typeT); const q=$('#q').value.trim(); if(q){ $('#q').blur(); runSearch(q); } };
+// shops in Latvia, Lithuania and Estonia: their products count as local whatever country they come from
+const SHOPS=['fixprice','фикспраис','rimi','barbora','mego','lats','top','elvi','aibe','maxima','lidl','stockmann','kaufland','prisma','selver','coop','norfa','iki','spar','drogas','rimihyper','promocashcarry'];
+const skey=t=>norm(t).replace(/[^a-zа-я0-9]/g,'');
+function shopMatch(stores){ if(!stores) return false; return String(stores).split(/[,;\/]/).some(x=>SHOPS.includes(skey(x))); }
 async function runSearch(q){
   if(!q) return;
   if(/^\d{8,14}$/.test(q)) return lookupCode(q);
@@ -1227,9 +1231,10 @@ async function runSearch(q){
     const EU=BALTIC.concat(['en:poland','en:finland','en:sweden','en:germany','en:denmark','en:norway','en:netherlands','en:belgium','en:france','en:italy','en:spain','en:austria','en:czech-republic','en:slovakia','en:hungary','en:ireland','en:united-kingdom','en:portugal','en:greece','en:european-union','en:europe']);
     const remote=[], seenR=new Set();
     for(const j of res) for(const p of (j.products||[])){
-      const ct=p.countries_tags||[]; if(!ct.some(c=>EU.includes(c))) continue;
+      const ct=p.countries_tags||[], inShop=shopMatch(p.stores);
+      if(!inShop && !ct.some(c=>EU.includes(c))) continue;
       const f=fromOFF(p); if(!f.hasNut||known.has(f.id)||seenR.has(f.id)) continue;
-      f.local=ct.some(c=>BALTIC.includes(c)); seenR.add(f.id); remote.push(f);
+      f.local=inShop||ct.some(c=>BALTIC.includes(c)); seenR.add(f.id); remote.push(f);
     }
     renderSearch(gen, mine, rankProducts([...off,...remote],qv).slice(0,40), false);
   }catch(err){
